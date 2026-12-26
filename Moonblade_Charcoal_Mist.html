@@ -314,10 +314,12 @@ const ROAD1=curve([[0,0],[120,20],[260,45],[420,20],[560,-80]],95),
  ROAD21=curve([[560,-80],[700,40],[820,180],[980,360],[980,560]],90),
  ROAD22=curve([[-560,-520],[-360,-620],[-180,-760],[-180,-900],[-180,-1050]],85),
  ROAD23=curve([[0,0],[180,40],[360,40],[560,-80],[720,-180]],80),
+ MOUNTAIN_ROAD=curve([[980,560],[1000,620],[1025,690],[1030,760],[1020,850]],72),
  FOOT=curve([[0,0],[-55,18],[-105,35],[-160,45]],30),
  RIV1=curve([[-1120,-300],[-900,-180],[-700,-60],[-480,80],[-260,220],[0,350],[240,420],[520,420],[760,360]],100),
- RIV2=curve([[700,-1000],[620,-800],[520,-600],[420,-400],[300,-220],[160,-80],[0,0],[-120,160],[-220,340]],90);
-const PON=[{x:-360,z:250,r:24,d:2.0,c:'#3f8fc0'},{x:430,z:420,r:30,d:2.4,c:'#3f8fc0'},{x:-900,z:-180,r:18,d:2.0,c:'#bfe6f4'},{x:180,z:-80,r:14,d:1.8,c:'#3f8fc0'},{x:720,z:-400,r:20,d:2.6,c:'#3f8fc0'}];
+ RIV2=curve([[700,-1000],[620,-800],[520,-600],[420,-400],[300,-220],[160,-80],[0,0],[-120,160],[-220,340]],90),
+ RIV3=curve([[-360,250],[-300,220],[-240,175],[-170,125],[-95,55],[0,-15],[90,-55],[180,-80]],78);
+const PON=[{x:-360,z:250,r:24,d:4.2,c:'#3f8fc0'},{x:430,z:420,r:30,d:4.8,c:'#3f8fc0'},{x:-900,z:-180,r:18,d:3.8,c:'#bfe6f4'},{x:180,z:-80,r:14,d:3.8,c:'#3f8fc0'},{x:720,z:-400,r:20,d:4.6,c:'#3f8fc0'}];
 const RIFTG=[],RL=[{x:-760,z:-850},{x:-900,z:-180},{x:650,z:-560},{x:-620,z:120},{x:-300,z:700},{x:520,z:620},{x:0,z:820},{x:500,z:180},{x:980,z:560},{x:280,z:-1220}],PL=[[0,0,28,42],[-560,-520,22,36],[-760,420,22,36],[-420,520,22,36],[560,-80,22,36],[-620,120,22,36],[360,40,22,36],[0,820,22,36],[620,-520,22,36],[520,620,22,36],[-900,900,22,36],[-1040,520,22,36],...RL.map(c=>[c.x,c.z,18,26])];
 const pd=(a,x,z)=>{let m=1e9;for(let i=0;i<a.length;i++){const d=(a[i][0]-x)*(a[i][0]-x)+(a[i][1]-z)*(a[i][1]-z);if(d<m)m=d}return Math.sqrt(m)};
 const tgA=(a,x,z)=>{let bi=0,m=1e9;a.forEach((p,i)=>{const d=(p[0]-x)**2+(p[1]-z)**2;if(d<m){m=d;bi=i}});const p0=a[Math.max(0,bi-1)],p1=a[Math.min(a.length-1,bi+1)];return Math.atan2(p1[0]-p0[0],p1[1]-p0[1])};
@@ -326,7 +328,9 @@ let LDr=0,LDv=0;
 const CAVE_PATHS=[
  {x:-970,z:-380,face:.62,width:8.5,length:78,floor:.72,style:'frost'},
  {x:-345,z:735,face:-2.18,width:8,length:82,floor:.72,style:'moss'},
- {x:-300,z:-1080,face:.98,width:9,length:88,floor:.72,style:'ember'}
+ {x:-300,z:-1080,face:.98,width:9,length:88,floor:.72,style:'ember'},
+ // The Great Maw: a giant, clearly visible mountain entrance in the open eastern grasslands.
+ {x:1020,z:850,face:Math.PI,width:27,length:205,floor:.72,height:23,style:'moss',mainMouth:true}
 ];
 function hf(x,z){
  const rd=Math.hypot(x-WC.x,z-WC.z);
@@ -337,19 +341,21 @@ function hf(x,z){
  h+=gau(x,z,520,620,150,190,58)+gau(x,z,650,-560,180,210,42)+gau(x,z,280,-1220,160,180,48)+gau(x,z,-900,900,130,160,32)+gau(x,z,-760,420,100,130,22)+gau(x,z,-560,-520,90,130,24);
  // Larger mountain massifs: raised ridgelines with broad foothills, away from settlement centres.
  h+=gau(x,z,-1030,-430,125,155,82)+gau(x,z,-280,780,135,160,88)+gau(x,z,-360,-1120,125,150,92)+gau(x,z,520,805,180,205,86);
+ // Monumental Great Maw massif: broad foothills, a high central summit and two broken shoulders.
+ h+=gau(x,z,1050,1065,235,285,172)+gau(x,z,875,1035,112,190,82)+gau(x,z,1195,1085,120,205,96)+gau(x,z,1045,1280,165,150,68);
  // Varied landforms beyond the named peaks: broken ridges, isolated rocky hills and rolling open country.
  const ridgeA=Math.pow(Math.max(0,Math.cos((x+z*.42)*.018)),7),ridgeB=Math.pow(Math.max(0,Math.cos((z-x*.31)*.021)),9);
  h+=gau(x,z,255,-365,190,230,25)*(.58+.42*ridgeA)+gau(x,z,-1120,150,175,235,22)*(.55+.45*ridgeB)+gau(x,z,880,300,210,185,28)*(.6+.4*ridgeA)+gau(x,z,900,930,205,175,24)*(.6+.4*ridgeB);
  h+=(Math.sin(x*.016+Math.sin(z*.012)*1.8)+Math.cos(z*.019-x*.008))*1.05;
- const dr=Math.min(pd(ROAD1,x,z),pd(ROAD2,x,z),pd(ROAD3,x,z),pd(ROAD4,x,z),pd(ROAD5,x,z),pd(ROAD6,x,z),pd(ROAD7,x,z),pd(ROAD8,x,z),pd(ROAD9,x,z),pd(ROAD10,x,z),pd(ROAD11,x,z),pd(ROAD12,x,z),pd(ROAD13,x,z),pd(ROAD14,x,z),pd(ROAD15,x,z),pd(ROAD16,x,z),pd(ROAD17,x,z),pd(ROAD18,x,z),pd(ROAD19,x,z),pd(ROAD20,x,z),pd(ROAD21,x,z),pd(ROAD22,x,z),pd(ROAD23,x,z));h*=1-.82*(1-sm(4,13,dr));
- const dv=Math.min(pd(RIV1,x,z),pd(RIV2,x,z));h*=1-.92*(1-sm(6,18,dv));h-=1.8*(1-sm(3.2,6.4,dv));
+ const dr=Math.min(pd(ROAD1,x,z),pd(ROAD2,x,z),pd(ROAD3,x,z),pd(ROAD4,x,z),pd(ROAD5,x,z),pd(ROAD6,x,z),pd(ROAD7,x,z),pd(ROAD8,x,z),pd(ROAD9,x,z),pd(ROAD10,x,z),pd(ROAD11,x,z),pd(ROAD12,x,z),pd(ROAD13,x,z),pd(ROAD14,x,z),pd(ROAD15,x,z),pd(ROAD16,x,z),pd(ROAD17,x,z),pd(ROAD18,x,z),pd(ROAD19,x,z),pd(ROAD20,x,z),pd(ROAD21,x,z),pd(ROAD22,x,z),pd(ROAD23,x,z),pd(MOUNTAIN_ROAD,x,z));h*=1-.82*(1-sm(4,13,dr));
+ const dv=Math.min(pd(RIV1,x,z),pd(RIV2,x,z),pd(RIV3,x,z));h*=1-.94*(1-sm(10,27,dv));h-=3.6*(1-sm(4,10,dv));
  let dw=dv;
  for(const p of PON){const d=Math.hypot(x-p.x,z-p.z);if(p.f!==0)h*=1-.9*(1-sm(p.r*1.1,p.r*2.2,d));h-=p.d*(1-sm(p.r*.55,p.r*1.15,d));dw=Math.min(dw,d-p.r*.9+4.5)}
  for(const q of PL)h*=sm(q[2],q[3],Math.hypot(x-q[0],z-q[1]));
  // Carve continuous, walkable cave corridors and larger chambers into the mountain heightfield.
  for(const c of CAVE_PATHS){const dx=x-c.x,dz=z-c.z,u=-(dx*Math.sin(c.face)+dz*Math.cos(c.face)),v=dx*Math.cos(c.face)-dz*Math.sin(c.face);
   // A broad, smooth approach ramp drops from the natural mountain slope to the cave floor.
-  const approach=sm(-70,-5,u),along=approach*(1-sm(c.length-3,c.length+15,u)),across=1-sm(c.width*.72,c.width*1.72,Math.abs(v));
+  const approach=sm(c.mainMouth?-115:-70,c.mainMouth?-8:-5,u),along=approach*(1-sm(c.length-3,c.length+15,u)),across=1-sm(c.width*.72,c.width*1.72,Math.abs(v));
   const corridor=along*across,cy=c.floor+(h-c.floor)*(1-approach);h+=(cy-h)*corridor;
   const chamberD=Math.hypot(u-(c.length-10),v),chamber=1-sm(13,25,chamberD);h+=(c.floor+.18-h)*chamber;
  }
@@ -382,10 +388,45 @@ function okMove(ox,oz,nx,nz){const g1=gh(nx,nz),g0=gh(ox,oz),d=Math.hypot(nx-ox,
  for(let i=0;i<GN-1;i++)for(let j=0;j<GN-1;j++){const a=i*GN+j,b=a+1,c=a+GN,d=c+1;ix.push(a,c,b,b,c,d)}
  tg.setAttribute('position',new THREE.BufferAttribute(pos,3));tg.setAttribute('color',new THREE.BufferAttribute(col,3));tg.setIndex(ix);tg.computeVertexNormals();
  globalThis.__TC=col; scene.add(new THREE.Mesh(tg,new THREE.MeshLambertMaterial({vertexColors:true})));
+ // Hand-built gravel tracks: uneven edges, exposed earth shoulders, wheel-worn ruts and stone scatter.
+ const roadCanvas=document.createElement('canvas');roadCanvas.width=roadCanvas.height=256;const rg=roadCanvas.getContext('2d');
+ rg.fillStyle='#716c60';rg.fillRect(0,0,256,256);let roadSeed=419;const roadRand=()=>{roadSeed=(roadSeed*1664525+1013904223)>>>0;return roadSeed/4294967296};
+ for(let i=0;i<6200;i++){const x=roadRand()*256,y=roadRand()*256,r=.35+roadRand()*1.9;rg.fillStyle=roadRand()>.52?'rgba(36,34,31,.34)':'rgba(211,199,171,.34)';rg.beginPath();rg.ellipse(x,y,r*1.5,r,roadRand()*3.14,0,Math.PI*2);rg.fill()}
+ for(let i=0;i<28;i++){rg.strokeStyle='rgba(38,34,29,.18)';rg.lineWidth=1+roadRand()*2;rg.beginPath();rg.moveTo(roadRand()*256,0);rg.lineTo(roadRand()*256,256);rg.stroke()}
+ const gravelTex=new THREE.CanvasTexture(roadCanvas);gravelTex.wrapS=gravelTex.wrapT=THREE.RepeatWrapping;gravelTex.repeat.set(1,18);gravelTex.colorSpace=THREE.SRGBColorSpace;
+ const gravelMat=new THREE.MeshStandardMaterial({map:gravelTex,color:'#b7ad99',roughness:1,metalness:0});
+ const vergeMat=new THREE.MeshStandardMaterial({color:'#514b40',roughness:1});
+ function gravelRoad(path,width=8.5){
+   const pts=path.map((q,i)=>({x:q[0],z:q[1],y:gh(q[0],q[1])+.22}));
+   const positions=[],uv=[],indices=[],edgePos=[],edgeIx=[];
+   let distance=0;
+   for(let i=0;i<pts.length;i++){
+     const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l,p=pts[i];
+     if(i)distance+=Math.hypot(p.x-pts[i-1].x,p.z-pts[i-1].z);
+     const rough=.88+.12*Math.sin(i*2.31)+.045*Math.sin(i*5.17),half=width*.5*rough;
+     positions.push(p.x+nx*half,p.y,p.z+nz*half,p.x-nx*half,p.y,p.z-nz*half);
+     uv.push(0,distance/13,1,distance/13);
+     const outer=half+1.5+.45*Math.sin(i*3.7);
+     edgePos.push(p.x+nx*outer,p.y-.045,p.z+nz*outer,p.x-nx*outer,p.y-.045,p.z-nz*outer);
+     if(i<pts.length-1){const k=i*2;indices.push(k,k+1,k+2,k+1,k+3,k+2);edgeIx.push(k,k+1,k+2,k+1,k+3,k+2)}
+   }
+   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(indices);geo.computeVertexNormals();
+   const road=new THREE.Mesh(geo,gravelMat);road.receiveShadow=true;scene.add(road);
+   const eg=new THREE.BufferGeometry();eg.setAttribute('position',new THREE.Float32BufferAttribute(edgePos,3));eg.setIndex(edgeIx);eg.computeVertexNormals();const verge=new THREE.Mesh(eg,vergeMat);scene.add(verge);
+ }
+ [ROAD1,ROAD2,ROAD3,ROAD4,ROAD5,ROAD6,ROAD7,ROAD8,ROAD9,ROAD10,ROAD11,ROAD12,ROAD13,ROAD14,ROAD15,ROAD16,ROAD17,ROAD18,ROAD19,ROAD20,ROAD21,ROAD22,ROAD23,MOUNTAIN_ROAD].forEach((r,i)=>gravelRoad(r,i===23?10.5:8.5));
+ // Broken stone shoulders and occasional exposed gravel clumps add age without blocking travel.
+ {
+   const pebbleGeo=new THREE.IcosahedronGeometry(.32,0),pebbleMat=new THREE.MeshStandardMaterial({color:'#81796b',roughness:1}),pebbles=new THREE.InstancedMesh(pebbleGeo,pebbleMat,460),o=new THREE.Object3D();let n=0,seed=881;
+   const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+   const paths=[ROAD1,ROAD2,ROAD3,ROAD4,ROAD5,ROAD6,ROAD7,ROAD8,ROAD9,ROAD10,ROAD11,ROAD12,ROAD13,ROAD14,ROAD15,ROAD16,ROAD17,ROAD18,ROAD19,ROAD20,ROAD21,ROAD22,ROAD23,MOUNTAIN_ROAD];
+   for(let k=0;k<paths.length;k++)for(let j=4;j<paths[k].length-3&&n<460;j+=Math.max(3,Math.floor(paths[k].length/24))){const p=paths[k][j],q=paths[k][j+1],l=Math.hypot(q[0]-p[0],q[1]-p[1])||1,side=(rnd()<.5?-1:1),off=(k===23?6.1:5.1)+rnd()*1.4,x=p[0]-(q[1]-p[1])/l*off*side,z=p[1]+(q[0]-p[0])/l*off*side;o.position.set(x,gh(x,z)+.13,z);o.rotation.set(rnd()*2,rnd()*6,rnd()*2);const sc=.35+rnd()*.9;o.scale.set(sc,sc*.45,sc*.7);o.updateMatrix();pebbles.setMatrixAt(n++,o.matrix)}
+   pebbles.count=n;pebbles.castShadow=false;pebbles.receiveShadow=false;scene.add(pebbles);
+ }
 }
 const waterM=new THREE.MeshBasicMaterial({color:'#3f8fc0',transparent:true,opacity:.75,side:THREE.DoubleSide,depthWrite:false}),redM=M('#b02a2a'),darkM=M('#2a1a24'),goldM=M('#c9a227'),stoneM=M('#8a8590');
 function ribbon(a,w,y,m){const p=[],ix=[];a.forEach((q,i)=>{const n=a[Math.min(a.length-1,i+1)],o=a[Math.max(0,i-1)],tx=n[0]-o[0],tz=n[1]-o[1],l=Math.hypot(tx,tz)||1,ox=-tz/l*w/2,oz=tx/l*w/2;p.push(q[0]+ox,y,q[1]+oz,q[0]-ox,y,q[1]-oz);if(i<a.length-1){const k=i*2;ix.push(k,k+1,k+2,k+1,k+3,k+2)}});const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);scene.add(new THREE.Mesh(g,m))}
-ribbon(RIV1,11.5,WL,waterM);ribbon(RIV2,11.5,WL,waterM);
+ribbon(RIV1,15.5,WL,waterM);ribbon(RIV2,15.5,WL,waterM);ribbon(RIV3,8.5,WL-.02,waterM);
 PON.forEach(p=>{const m=new THREE.Mesh(new THREE.CircleGeometry(p.r*1.05,36),p.c==='#3f8fc0'?waterM:new THREE.MeshBasicMaterial({color:p.c,transparent:true,opacity:.8,side:THREE.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(p.x,WL,p.z);scene.add(m)});
 const wc=document.createElement('canvas');wc.width=64;wc.height=128;{const c=wc.getContext('2d');c.fillStyle='#cfeeff';c.fillRect(0,0,64,128);for(let i=0;i<34;i++){c.fillStyle='rgba(255,255,255,'+(.35+Math.random()*.6)+')';c.fillRect(Math.random()*62,Math.random()*128,2+Math.random()*3,22+Math.random()*50)}}
 const wfT=new THREE.CanvasTexture(wc);wfT.wrapS=wfT.wrapT=THREE.RepeatWrapping;wfT.repeat.set(1,3);
@@ -555,7 +596,7 @@ function mountainCave(c){
  const rock=new THREE.MeshStandardMaterial({color:c.style==='frost'?'#66717e':c.style==='moss'?'#596b56':'#65534d',roughness:.98,envMapIntensity:.2});
  const inner=new THREE.MeshStandardMaterial({color:c.style==='frost'?'#343e4b':c.style==='moss'?'#293a30':'#3d2926',roughness:1,side:THREE.DoubleSide});
  const floorMat=new THREE.MeshStandardMaterial({color:'#514c47',roughness:1});
- const w=c.width,h=9.2,len=c.length-8,segments=18,around=16,verts=[],indices=[];
+ const w=c.width,h=c.height||9.2,len=c.length-8,segments=Math.max(18,Math.ceil(len/8)),around=24,verts=[],indices=[];
  for(let j=0;j<=segments;j++){const z=-len*j/segments;for(let i=0;i<=around;i++){const a=Math.PI*i/around;verts.push(Math.cos(a)*w,Math.sin(a)*h,z)}}
  for(let j=0;j<segments;j++)for(let i=0;i<around;i++){const a=j*(around+1)+i,b=a+around+1;indices.push(a,b,a+1,a+1,b,b+1)}
  const roofGeo=new THREE.BufferGeometry();roofGeo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));roofGeo.setIndex(indices);roofGeo.computeVertexNormals();
@@ -574,8 +615,32 @@ function mountainCave(c){
  for(let i=0;i<8;i++){const a=i*2.4,r=w*(.35+(i%3)*.18),x=Math.cos(a)*r,z=-12-i*5,ht=1.2+(i%3)*.7;const stal=new THREE.Mesh(new THREE.ConeGeometry(.35,ht,5),rock);stal.position.set(x,h-ht*.5-.2,z);stal.rotation.z=Math.PI;g.add(stal)}
  const glow=new THREE.PointLight(c.style==='frost'?0x83cfff:c.style==='moss'?0x8acb78:0xff965f,.72,42);glow.position.set(0,5,chamberZ+2);glow.userData.keepAtLow=true;g.add(glow);
  const archPts=[];for(let i=0;i<=24;i++){const a=Math.PI*i/24;archPts.push(new THREE.Vector3(Math.cos(a)*w,Math.sin(a)*h,.45))}
- const arch=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(archPts),36,.75,8,false),rock);g.add(arch);
- for(const side of [-1,1]){const pillar=new THREE.Mesh(new THREE.DodecahedronGeometry(2.1,1),rock);pillar.scale.set(.85,2.2,.9);pillar.position.set(side*(w+.2),2.1,.1);g.add(pillar)}
+ const arch=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(archPts),36,c.mainMouth?1.9:.75,8,false),rock);g.add(arch);
+ for(const side of [-1,1]){const pillar=new THREE.Mesh(new THREE.DodecahedronGeometry(c.mainMouth?5.2:2.1,1),rock);pillar.scale.set(.85,c.mainMouth?3.1:2.2,.9);pillar.position.set(side*(w+.2),c.mainMouth?4.8:2.1,.1);g.add(pillar)}
+ if(c.mainMouth){
+   // A dark arched portal makes the entrance read as the open mouth of the mountain from a distance.
+   const mouthShape=new THREE.Shape();mouthShape.moveTo(-w,0);mouthShape.lineTo(-w,h*.72);mouthShape.quadraticCurveTo(-w,h*1.12,0,h*1.12);mouthShape.quadraticCurveTo(w,h*1.12,w,h*.72);mouthShape.lineTo(w,0);mouthShape.closePath();
+   const mouth=new THREE.Mesh(new THREE.ShapeGeometry(mouthShape,32),new THREE.MeshBasicMaterial({color:'#05080b',side:THREE.DoubleSide}));mouth.position.set(0,.05,.58);g.add(mouth);
+   const fangMat=new THREE.MeshStandardMaterial({color:'#8b8980',roughness:1});
+   for(let i=0;i<9;i++){const side=i%2?1:-1,xx=side*(w*.72+(i%3)*1.1),yy=h*.8+(i%3)*1.2,fang=new THREE.Mesh(new THREE.ConeGeometry(1.05+(i%3)*.35,3.8+(i%4)*1.2,5),fangMat);fang.position.set(xx,yy,.2);fang.rotation.z=side*.18;g.add(fang)}
+   const mouthGlow=new THREE.PointLight(0x8abf79,1.2,95);mouthGlow.position.set(0,9,-35);mouthGlow.userData.keepAtLow=true;g.add(mouthGlow);
+   // Branch galleries peel off the main tunnel and open into side chambers.
+   const branchMat=inner,branchFloor=floorMat;
+   function sideGallery(side,startZ,length,width,height){
+     const verts=[],idx=[],steps=14,ring=18;
+     for(let j=0;j<=steps;j++){const xx=side*(w*.68+length*j/steps);for(let k=0;k<=ring;k++){const a=Math.PI*k/ring;verts.push(xx,Math.sin(a)*height, startZ+Math.cos(a)*width)}}
+     for(let j=0;j<steps;j++)for(let k=0;k<ring;k++){const a=j*(ring+1)+k,b=a+ring+1;idx.push(a,b,a+1,a+1,b,b+1)}
+     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setIndex(idx);geo.computeVertexNormals();
+     const roof=new THREE.Mesh(geo,rock);roof.material.side=THREE.DoubleSide;roof.castShadow=true;g.add(roof);
+     const fl=new THREE.Mesh(new THREE.BoxGeometry(length,.4,width*2),branchFloor);fl.position.set(side*(w*.68+length*.5),-.2,startZ);g.add(fl);
+     for(const edge of [-1,1]){const wall=new THREE.Mesh(new THREE.BoxGeometry(length,height,width*.32),branchMat);wall.position.set(side*(w*.68+length*.5),height*.42,startZ+edge*width*.82);g.add(wall)}
+     const chamber=new THREE.Mesh(new THREE.SphereGeometry(1,16,12,0,Math.PI*2,0,Math.PI/2),rock);chamber.scale.set(length*.38,height*1.1,width*1.45);chamber.position.set(side*(w*.68+length),0,startZ);g.add(chamber);
+     const lamp=new THREE.PointLight(0x8abf79,.65,38);lamp.position.set(side*(w*.68+length*.72),4,startZ);lamp.userData.keepAtLow=true;g.add(lamp);
+   }
+   sideGallery(-1,-len*.28,58,11,12);sideGallery(1,-len*.43,72,13,14);sideGallery(-1,-len*.68,48,10,11);
+   // Stalactites, fallen rock and crystal clusters make the deeper cavern feel inhabited by geology.
+   for(let i=0;i<26;i++){const a=i*2.399,zz=-25-(i%9)*17,xx=Math.sin(a)*w*.72,ht=1.8+(i%5)*1.1,stal=new THREE.Mesh(new THREE.ConeGeometry(.45+(i%3)*.18,ht,5),rock);stal.position.set(xx,h-ht*.5-.4,zz);stal.rotation.z=Math.PI;g.add(stal)}
+ }
  // Do not add a SOL blocker at the mouth: the player must be able to walk straight inside.
  return g;
 }
