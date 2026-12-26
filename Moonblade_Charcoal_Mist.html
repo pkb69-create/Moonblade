@@ -447,23 +447,39 @@ regionSign('OKUYIA CAVERN',-345,710,'#9c9ca8');
 regionSign('DEMON CAVERN',-300,-1110,'#bc6a73');
 const TGm={tr:new THREE.CylinderGeometry(.35,.5,2.4,6),sp:new THREE.SphereGeometry(2.1,8,6),cn:new THREE.ConeGeometry(1.8,3.2,7)},tM=M('#5b3a2a'),bM=M('#2a1a22'),pM=M('#2f5a4a'),sM=M('#eef6ff'),dM=M('#4a2a38'),LFs=[M('#ff9ccf'),M('#d0503a'),M('#3f8a5a')];
 const vegetationGroup=new THREE.Group();scene.add(vegetationGroup);
-function tree(x,z,k){const y=gh(x,z),g=new THREE.Group();g.position.set(x,y,z);vegetationGroup.add(g);
- // Mature forest trees: broad, tapered trunks and high canopies, with generous collision clearance.
+const forestBatches={};
+function forestPart(key,geo,mat,x,y,z,sx,sy,sz,rz=0){
+ const b=forestBatches[key]||(forestBatches[key]={geo,mat,items:[]});b.items.push([x,y,z,sx,sy,sz,rz]);
+}
+function tree(x,z,k){const y=gh(x,z),q=nz2(x*.6,z*.6);
+ // Mature trees are batched into InstancedMeshes to keep dense woodland practical on laptops.
  if(k===0){
-   const q=nz2(x*.6,z*.6),tr=mesh(TGm.tr,tM,0,3.25,0,g);tr.scale.set(2.15,2.75,2.15);
-   const crown=mesh(TGm.sp,LFs[q>.1?0:q<-.15?2:1],0,8.0,0,g);crown.scale.set(2.25,1.75,2.2);
-   for(const [bx,bz,rz] of [[-1.25,.1,-.42],[1.2,-.2,.38]]){const br=mesh(TGm.tr,tM,bx,5.0,bz,g);br.scale.set(.72,1.55,.72);br.rotation.z=rz}
+   const leaf=LFs[q>.1?0:q<-.15?2:1];
+   forestPart('deciduous-trunk',TGm.tr,tM,x,y+3.25,z,2.15,2.75,2.15);
+   forestPart('deciduous-leaves-'+(q>.1?0:q<-.15?2:1),TGm.sp,leaf,x,y+8,z,2.25,1.75,2.2);
+   forestPart('deciduous-branches',TGm.tr,tM,x-1.25,y+5,z+.1,.72,1.55,.72,-.42);
+   forestPart('deciduous-branches',TGm.tr,tM,x+1.2,y+5,z-.2,.72,1.55,.72,.38);
  }else if(k===1){
-   const tr=mesh(TGm.tr,tM,0,3.2,0,g);tr.scale.set(1.9,2.7,1.9);
-   const c1=mesh(TGm.cn,pM,0,5.3,0,g);c1.scale.set(2.2,2.05,2.2);
-   const c2=mesh(TGm.cn,sM,0,8.0,0,g);c2.scale.set(1.55,1.85,1.55);
-   const c3=mesh(TGm.cn,pM,0,10.0,0,g);c3.scale.set(1.0,1.45,1.0);
+   forestPart('fir-trunk',TGm.tr,tM,x,y+3.2,z,1.9,2.7,1.9);
+   forestPart('fir-low',TGm.cn,pM,x,y+5.3,z,2.2,2.05,2.2);
+   forestPart('fir-mid',TGm.cn,sM,x,y+8,z,1.55,1.85,1.55);
+   forestPart('fir-top',TGm.cn,pM,x,y+10,z,1,1.45,1);
  }else{
-   const tr=mesh(TGm.tr,bM,0,3.4,0,g);tr.scale.set(2.3,2.9,2.3);
-   const crown=mesh(TGm.cn,dM,0,8.0,0,g);crown.scale.set(1.8,2.25,1.8);
-   const crown2=mesh(TGm.cn,dM,0,10.3,0,g);crown2.scale.set(1.15,1.55,1.15);
+   forestPart('dark-trunk',TGm.tr,bM,x,y+3.4,z,2.3,2.9,2.3);
+   forestPart('dark-canopy-low',TGm.cn,dM,x,y+8,z,1.8,2.25,1.8);
+   forestPart('dark-canopy-top',TGm.cn,dM,x,y+10.3,z,1.15,1.55,1.15);
  }
- SOL.push({x,z,r:2.7})}
+ SOL.push({x,z,r:2.7});
+}
+function buildForestInstances(){
+ const dummy=new THREE.Object3D();
+ for(const b of Object.values(forestBatches)){
+   if(!b.items.length)continue;
+   const inst=new THREE.InstancedMesh(b.geo,b.mat,b.items.length);
+   b.items.forEach((v,i)=>{dummy.position.set(v[0],v[1],v[2]);dummy.rotation.set(0,0,v[6]);dummy.scale.set(v[3],v[4],v[5]);dummy.updateMatrix();inst.setMatrixAt(i,dummy.matrix)});
+   inst.instanceMatrix.needsUpdate=true;inst.castShadow=true;inst.receiveShadow=true;vegetationGroup.add(inst);
+ }
+}
 
 {let rs=1337;const rnd=()=>{rs=(rs*1664525+1013904223)>>>0;return rs/4294967296},cvc=[[-55,-50],[50,-160],[75,-275]];let n=0;
  for(let t=0;t<36000&&n<1450;t++){const a=rnd()*6.283,r=Math.sqrt(rnd())*1180,x=WC.x+Math.cos(a)*r,z=WC.z+Math.sin(a)*r,h=gh(x,z);
@@ -524,6 +540,7 @@ function mountainCave(x,z,face,width=8,height=11){
  const brow=mesh(new THREE.DodecahedronGeometry(2.2,1),rockDark,0,height*1.02,-.05,g);brow.scale.set(width*1.2,.72,1.5);
  SOL.push({x,z,r:width+2});
 }
+buildForestInstances();
 mountainCave(-970,-380,.62,8.5,11.5);
 mountainCave(-345,735,-.72,8,11);
 mountainCave(-300,-1080,.62,8.5,12);
