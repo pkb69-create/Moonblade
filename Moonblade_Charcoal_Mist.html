@@ -571,19 +571,31 @@ buildForestInstances();
  for(let i=0;i<1400;i++){const x=brnd()*128,y=brnd()*128;lx.fillStyle=brnd()>.5?'rgba(12,45,20,.22)':'rgba(177,205,105,.2)';lx.fillRect(x,y,1+brnd()*4,1+brnd()*3)}
  const leafTex=new THREE.CanvasTexture(leafCanvas);leafTex.colorSpace=THREE.SRGBColorSpace;
  const leafRough=new THREE.CanvasTexture(leafCanvas);
+ // Alpha-cut leaf silhouettes keep each canopy cluster airy instead of reading as a solid ball.
+ const alphaCanvas=document.createElement('canvas');alphaCanvas.width=alphaCanvas.height=128;const ax=alphaCanvas.getContext('2d');
+ ax.fillStyle='#000';ax.fillRect(0,0,128,128);let as=991,ar=()=>{as=(as*1664525+1013904223)>>>0;return as/4294967296};
+ for(let i=0;i<92;i++){const x=ar()*128,y=ar()*128,ang=ar()*Math.PI*2;ax.save();ax.translate(x,y);ax.rotate(ang);ax.fillStyle='#fff';ax.beginPath();ax.ellipse(0,0,2.2+ar()*3.4,.8+ar()*1.4,0,0,Math.PI*2);ax.fill();ax.restore()}
+ const leafAlpha=new THREE.CanvasTexture(alphaCanvas);leafAlpha.wrapS=leafAlpha.wrapT=THREE.RepeatWrapping;leafAlpha.minFilter=THREE.LinearMipmapLinearFilter;leafAlpha.magFilter=THREE.LinearFilter;leafAlpha.generateMipmaps=true;
  const barkPBR=new THREE.MeshStandardMaterial({map:barkTex,bumpMap:barkBump,bumpScale:.18,roughness:.88,metalness:0});
- const leafPBR=new THREE.MeshStandardMaterial({map:leafTex,roughnessMap:leafRough,roughness:.94,metalness:0});
+ const leafPBR=new THREE.MeshStandardMaterial({map:leafTex,alphaMap:leafAlpha,alphaTest:.28,side:THREE.DoubleSide,roughnessMap:leafRough,roughness:.94,metalness:0,envMapIntensity:.34});
  const barkDarkPBR=new THREE.MeshStandardMaterial({map:barkTex,bumpMap:barkBump,bumpScale:.2,color:'#49352b',roughness:.92,metalness:0});
  const foliagePBR=[
-  new THREE.MeshStandardMaterial({map:leafTex,roughnessMap:leafRough,color:'#477e45',roughness:.96}),
-  new THREE.MeshStandardMaterial({map:leafTex,roughnessMap:leafRough,color:'#315f39',roughness:.97}),
-  new THREE.MeshStandardMaterial({map:leafTex,roughnessMap:leafRough,color:'#6c8b4b',roughness:.95}),
-  new THREE.MeshStandardMaterial({map:leafTex,roughnessMap:leafRough,color:'#3f735d',roughness:.96})
+  new THREE.MeshStandardMaterial({map:leafTex,alphaMap:leafAlpha,alphaTest:.28,side:THREE.DoubleSide,roughnessMap:leafRough,color:'#477e45',roughness:.96,envMapIntensity:.34}),
+  new THREE.MeshStandardMaterial({map:leafTex,alphaMap:leafAlpha,alphaTest:.28,side:THREE.DoubleSide,roughnessMap:leafRough,color:'#315f39',roughness:.97,envMapIntensity:.34}),
+  new THREE.MeshStandardMaterial({map:leafTex,alphaMap:leafAlpha,alphaTest:.28,side:THREE.DoubleSide,roughnessMap:leafRough,color:'#6c8b4b',roughness:.95,envMapIntensity:.34}),
+  new THREE.MeshStandardMaterial({map:leafTex,alphaMap:leafAlpha,alphaTest:.28,side:THREE.DoubleSide,roughnessMap:leafRough,color:'#3f735d',roughness:.96,envMapIntensity:.34})
  ];
  // Retrofit the previously generated forest batches as well, so all instanced trunks
  // and foliage share the same physically based bark/leaf surface treatment.
  const pbrSwap=new Map([[tM,barkPBR],[bM,barkDarkPBR],[pM,foliagePBR[1]],[sM,foliagePBR[3]],[dM,foliagePBR[0]],[LFs[0],foliagePBR[2]],[LFs[1],foliagePBR[0]],[LFs[2],foliagePBR[1]]]);
  vegetationGroup.traverse(o=>{if(o.isInstancedMesh&&pbrSwap.has(o.material))o.material=pbrSwap.get(o.material)});
+ // Procedural equirectangular sky converted once to a PMREM environment for image-based lighting.
+ const envCanvas=document.createElement('canvas');envCanvas.width=512;envCanvas.height=256;const ex=envCanvas.getContext('2d');
+ const sky=ex.createLinearGradient(0,0,0,256);sky.addColorStop(0,'#263d60');sky.addColorStop(.48,'#91aebc');sky.addColorStop(.72,'#d7c6a1');sky.addColorStop(1,'#35404a');ex.fillStyle=sky;ex.fillRect(0,0,512,256);
+ const sunGlow=ex.createRadialGradient(365,104,3,365,104,82);sunGlow.addColorStop(0,'rgba(255,239,194,.95)');sunGlow.addColorStop(.22,'rgba(255,222,164,.35)');sunGlow.addColorStop(1,'rgba(255,222,164,0)');ex.fillStyle=sunGlow;ex.fillRect(275,14,180,180);
+ const envTex=new THREE.CanvasTexture(envCanvas);envTex.mapping=THREE.EquirectangularReflectionMapping;envTex.colorSpace=THREE.SRGBColorSpace;
+ const pmrem=new THREE.PMREMGenerator(ren);pmrem.compileEquirectangularShader();const envTarget=pmrem.fromEquirectangular(envTex);scene.environment=envTarget.texture;envTex.dispose();pmrem.dispose();
+ scene.traverse(o=>{if(o.isMesh){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{if(m&&m.isMeshStandardMaterial&&m.envMapIntensity!==undefined)m.envMapIntensity=Math.min(m.envMapIntensity||1,.38)})}});
  const branchGeo=new THREE.CylinderGeometry(.72,.9,1,7,1);
  const crownGeo=new THREE.IcosahedronGeometry(1,1);
  const branchData=[],crownData=[];
@@ -670,43 +682,57 @@ buildForestInstances();
  window.MOONBLADE_RAINFOREST_TREES=placed;
 }
 
-// Guaranteed visible woodland pass: direct scene meshes ensure the major forest
-// silhouettes render independently of the instanced foliage batches.
+// Guaranteed visible woodland pass: batch the silhouettes and every leaf cluster into InstancedMeshes.
 {
  const trunkGeo=new THREE.CylinderGeometry(1.15,1.85,13,9);
- const crownGeo=new THREE.SphereGeometry(7.2,9,7);
- const firGeo=new THREE.ConeGeometry(6.8,17,9);
- const trunkMat=M('#493126'),leafMats=[M('#315d3d'),M('#426d43'),M('#294d38'),M('#718b91')];
+ const crownGeo=new THREE.SphereGeometry(1,10,8);
+ const leafCanvas2=document.createElement('canvas');leafCanvas2.width=leafCanvas2.height=128;const lc2=leafCanvas2.getContext('2d');
+ const lg2=lc2.createLinearGradient(0,0,128,128);lg2.addColorStop(0,'#71934d');lg2.addColorStop(.55,'#426d3d');lg2.addColorStop(1,'#294b35');lc2.fillStyle=lg2;lc2.fillRect(0,0,128,128);
+ for(let i=0;i<520;i++){lc2.fillStyle=i%3?'rgba(20,48,24,.18)':'rgba(190,210,120,.22)';lc2.beginPath();lc2.ellipse(rndLeaf()*128,rndLeaf()*128,1+Math.random()*3,.8+Math.random()*1.8,Math.random()*3,0,Math.PI*2);lc2.fill()}
+ function rndLeaf(){return Math.random()}
+ const alphaCanvas2=document.createElement('canvas');alphaCanvas2.width=alphaCanvas2.height=128;const ac2=alphaCanvas2.getContext('2d');ac2.fillStyle='#000';ac2.fillRect(0,0,128,128);
+ for(let i=0;i<105;i++){ac2.save();ac2.translate(Math.random()*128,Math.random()*128);ac2.rotate(Math.random()*Math.PI*2);ac2.fillStyle='#fff';ac2.beginPath();ac2.ellipse(0,0,2+Math.random()*3.2,.9+Math.random()*1.3,0,0,Math.PI*2);ac2.fill();ac2.restore()}
+ const map2=new THREE.CanvasTexture(leafCanvas2);map2.colorSpace=THREE.SRGBColorSpace;
+ const alpha2=new THREE.CanvasTexture(alphaCanvas2);alpha2.minFilter=THREE.LinearMipmapLinearFilter;alpha2.generateMipmaps=true;
+ const trunkMat=new THREE.MeshStandardMaterial({color:'#493126',roughness:.94,envMapIntensity:.22});
+ const leafMats=['#315d3d','#426d43','#294d38','#718b91'].map(c=>new THREE.MeshStandardMaterial({color:c,map:map2,alphaMap:alpha2,alphaTest:.26,side:THREE.DoubleSide,roughness:.96,envMapIntensity:.32}));
  const roads=[ROAD1,ROAD2,ROAD3,ROAD4,ROAD5,ROAD6,ROAD7,ROAD8,ROAD9,ROAD10,ROAD11,ROAD12,ROAD13,ROAD14,ROAD15,ROAD16,ROAD17,ROAD18,ROAD19,ROAD20,ROAD21,ROAD22,ROAD23];
  const towns=[[0,0],[42,34],[1050,0],[-420,520],[-850,-300],[-560,-520],[360,40],[-900,900],[500,180]];
- const groves=[[-620,120,220,240,0], [650,-560,260,280,3], [0,820,250,220,1], [-760,-850,210,220,2], [520,620,170,190,3], [500,180,190,190,0], [180,-470,190,210,2], [0,0,170,165,1]];
- let seed=99173;
- const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+ const groves=[[-620,120,220,240,0],[650,-560,260,280,3],[0,820,250,220,1],[-760,-850,210,220,2],[520,620,170,190,3],[500,180,190,190,0],[180,-470,190,210,2],[0,0,170,165,1]];
+ const trunkData=[],leafData=[[],[],[],[]];
+ let seed=99173;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+ const addLeaf=(type,x,y,z,sx,sy,sz,ry)=>leafData[type].push({x,y,z,sx,sy,sz,ry});
  for(const [cx,cz,rx,rz,kind] of groves){
-   let placed=0,tries=0;
-   while(placed<46&&tries<900){
-     tries++;
-     const a=rnd()*Math.PI*2,r=Math.sqrt(rnd()),x=cx+Math.cos(a)*rx*r,z=cz+Math.sin(a)*rz*r,y=gh(x,z);
-     if(y<WL+1||y>68)continue;
-     if(roads.some(p=>pd(p,x,z)<25)||pd(FOOT,x,z)<22)continue;
-     if(towns.some(([tx,tz])=>Math.hypot(x-tx,z-tz)<92))continue;
-     if(Math.min(pd(RIV1,x,z),pd(RIV2,x,z))<19||PON.some(p=>Math.hypot(x-p.x,z-p.z)<p.r+12))continue;
-     if(Math.abs(gh(x+3,z)-y)>3||Math.abs(gh(x,z+3)-y)>3)continue;
-     const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rnd()*Math.PI*2;scene.add(g);
-     const scale=.82+rnd()*.62;
-     mesh(trunkGeo,trunkMat,0,6.5*scale,0,g).scale.set(scale,scale,scale);
-     if(kind===3){
-       const f=mesh(firGeo,leafMats[3],0,17*scale,0,g);f.scale.set(1,1,1);
-       const f2=mesh(firGeo,leafMats[3],0,23*scale,0,g);f2.scale.set(.72,.72,.72);
-     }else{
-       const c=mesh(crownGeo,leafMats[kind===0?(placed%2):kind===1?1:kind===2?2:0],0,16*scale,0,g);
-       c.scale.set(1.18,1.12,1.18);
-       const c2=mesh(crownGeo,leafMats[(kind+1)%3],2.7*scale,19*scale,-1.4*scale,g);
-       c2.scale.set(.72,.78,.72);
-     }
-     placed++;
+  let placed=0,tries=0;
+  while(placed<46&&tries<900){
+   tries++;const a=rnd()*Math.PI*2,r=Math.sqrt(rnd()),x=cx+Math.cos(a)*rx*r,z=cz+Math.sin(a)*rz*r,y=gh(x,z);
+   if(y<WL+1||y>68)continue;
+   if(roads.some(p=>pd(p,x,z)<25)||pd(FOOT,x,z)<22)continue;
+   if(towns.some(([tx,tz])=>Math.hypot(x-tx,z-tz)<92))continue;
+   if(Math.min(pd(RIV1,x,z),pd(RIV2,x,z))<19||PON.some(p=>Math.hypot(x-p.x,z-p.z)<p.r+12))continue;
+   if(Math.abs(gh(x+3,z)-y)>3||Math.abs(gh(x,z+3)-y)>3)continue;
+   const scale=.82+rnd()*.62,rot=rnd()*Math.PI*2;trunkData.push({x,y:y+6.5*scale,z,sx:scale,sy:scale,sz:scale,ry:rot});
+   if(kind===3){
+    // Fir crowns are irregular overlapping leaf masses, not hard-edged cone silhouettes.
+    for(let c=0;c<7;c++){const ang=rot+c*2.399+(rnd()-.5)*.6,level=12+c*2.15+(rnd()-.5)*2,rad=(c%3===0?0:2.3+rnd()*2.1)*scale;
+     addLeaf(3,x+Math.cos(ang)*rad,y+level*scale,z+Math.sin(ang)*rad,(3.5+rnd()*1.4)*scale,(3.1+rnd()*1.5)*scale,(3.4+rnd()*1.3)*scale,ang)}
+   }else{
+    const baseType=kind===0?(placed%2):kind===1?1:kind===2?2:0;
+    addLeaf(baseType,x,y+16*scale,z,7.6*scale,6.2*scale,7.2*scale,rot);
+    for(let c=0;c<5;c++){const ang=rot+c*1.257+(rnd()-.5)*.45,rad=(3.2+rnd()*2.1)*scale;
+     addLeaf((baseType+c+1)%3,x+Math.cos(ang)*rad,y+(16+rnd()*5)*scale,z+Math.sin(ang)*rad,(3.8+rnd()*1.8)*scale,(3.4+rnd()*1.7)*scale,(3.7+rnd()*1.8)*scale,ang)}
    }
+   placed++;
+  }
  }
+ const dummy=new THREE.Object3D();
+ function makeBatch(geo,mat,data){
+  if(!data.length)return;const im=new THREE.InstancedMesh(geo,mat,data.length);
+  data.forEach((v,i)=>{dummy.position.set(v.x,v.y,v.z);dummy.rotation.set(0,v.ry||0,0);dummy.scale.set(v.sx,v.sy,v.sz);dummy.updateMatrix();im.setMatrixAt(i,dummy.matrix)});
+  im.instanceMatrix.needsUpdate=true;im.castShadow=true;im.receiveShadow=true;im.frustumCulled=false;vegetationGroup.add(im);
+ }
+ makeBatch(trunkGeo,trunkMat,trunkData);leafData.forEach((data,i)=>makeBatch(crownGeo,leafMats[i],data));
+ window.MOONBLADE_VISIBLE_FOREST_INSTANCES=trunkData.length;
 }
 mountainCave(-970,-380,.62,8.5,11.5);
 mountainCave(-345,735,-.72,8,11);
@@ -2514,9 +2540,9 @@ void main(){vec3 col=texture2D(c,v).rgb,b=vec3(0.);float d=L(v),ao=0.,g=0.;
 for(int i=0;i<4;i++){float a=float(i)*1.5708;vec2 o=vec2(cos(a),sin(a))*px;
  float n=(L(v+o*7.)+L(v-o*7.))*.5;ao+=smoothstep(.02,.5,d-n)*(1.-smoothstep(.8,2.5,d-n));
  b+=max(texture2D(c,v+o*5.).rgb-.88,0.)+max(texture2D(c,v+o*11.).rgb-.88,0.);}
-col*=1.-ao/4.*.55;col+=b*.07;
-for(int i=1;i<=8;i++){vec2 u=mix(v,s,float(i)/10.);g+=step(.99999,texture2D(z,u).x);}
-col+=vec3(1.,.72,.55)*g/8.*ray*smoothstep(.9,0.,distance(v,s));
+col*=1.-ao/4.*.38;col+=b*.045;
+for(int i=1;i<=4;i++){vec2 u=mix(v,s,float(i)/5.);g+=step(.99999,texture2D(z,u).x);}
+col+=vec3(1.,.72,.55)*g/4.*ray*smoothstep(.9,0.,distance(v,s));
 col=mix(col,col*col*(3.-2.*col),.3);col*=mix(vec3(.96,.97,1.06),vec3(1.05,1.,.95),dot(col,vec3(.33)));
 col*=1.-.35*pow(distance(v,vec2(.5))*1.35,3.);col+=(fract(sin(dot(v+fract(t),vec2(12.9,78.2)))*43758.5)-.5)*.02;
 gl_FragColor=vec4(col,1.);}`})));
@@ -2533,7 +2559,7 @@ ren.render=(s,c)=>{if(s!==scene)return draw(s,c);
  if(fr%8===0)ren.shadowMap.needsUpdate=true;
  water.forEach(w=>w.visible=false);ren.setRenderTarget(rt);draw(s,c);water.forEach(w=>w.visible=true);
  ren.setRenderTarget(on?main:null);draw(s,c);
- if(on){c.getWorldDirection(fw);sv.copy(dir).multiplyScalar(500).add(c.position).project(c);P2.s.value.set(sv.x*.5+.5,sv.y*.5+.5);P2.ray.value=Math.max(0,fw.dot(dir))*.25;ren.setRenderTarget(null);draw(qs,qc)}
+ if(on){c.getWorldDirection(fw);sv.copy(dir).multiplyScalar(500).add(c.position).project(c);P2.s.value.set(sv.x*.5+.5,sv.y*.5+.5);P2.ray.value=Math.max(0,fw.dot(dir))*.065;ren.setRenderTarget(null);draw(qs,qc)}
 };
 })();
 </script>
