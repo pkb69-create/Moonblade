@@ -2937,5 +2937,33 @@ setInterval(()=>{const c=$('cc');b.style.display=$('ov').style.display==='none'&
 })();
 </script>
 
+
+<script>
+/* MOONBLADE FRUSTUM CULLING PASS
+   Ensure static instanced scenery has accurate world-space bounds so Three.js
+   can skip whole batches outside the camera view. Ordinary meshes already use
+   Three.js frustum culling by default. */
+(()=>{
+ if(window.MOONBLADE_FRUSTUM_CULLING||typeof THREE==='undefined'||typeof scene==='undefined')return;
+ window.MOONBLADE_FRUSTUM_CULLING=true;
+ const stats={checked:0,enabled:0,keptDynamic:0,failed:0};
+ scene.traverse(o=>{
+   if(!o.isInstancedMesh)return;
+   stats.checked++;
+   // The large player-following grass field rewrites its instance matrices as
+   // the player moves; leave its existing visibility behavior unchanged.
+   if(o.count>3500){stats.keptDynamic++;return}
+   try{
+     o.computeBoundingSphere();
+     if(o.boundingSphere&&Number.isFinite(o.boundingSphere.radius)){
+       o.frustumCulled=true;
+       stats.enabled++;
+     }else stats.failed++;
+   }catch(e){stats.failed++}
+ });
+ window.MOONBLADE_CULLING_STATS=stats;
+})();
+</script>
+
 </body>
 </html>
