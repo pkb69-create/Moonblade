@@ -323,6 +323,11 @@ const pd=(a,x,z)=>{let m=1e9;for(let i=0;i<a.length;i++){const d=(a[i][0]-x)*(a[
 const tgA=(a,x,z)=>{let bi=0,m=1e9;a.forEach((p,i)=>{const d=(p[0]-x)**2+(p[1]-z)**2;if(d<m){m=d;bi=i}});const p0=a[Math.max(0,bi-1)],p1=a[Math.min(a.length-1,bi+1)];return Math.atan2(p1[0]-p0[0],p1[1]-p0[1])};
 const BR=[{x:0,z:350,a:tgA(ROAD6,0,350),L:28,W:8},{x:420,z:420,a:tgA(ROAD7,420,420),L:24,W:7}];
 let LDr=0,LDv=0;
+const CAVE_PATHS=[
+ {x:-970,z:-380,face:.62,width:8.5,length:78,floor:.72,style:'frost'},
+ {x:-345,z:735,face:-2.18,width:8,length:82,floor:.72,style:'moss'},
+ {x:-300,z:-1080,face:.98,width:9,length:88,floor:.72,style:'ember'}
+];
 function hf(x,z){
  const rd=Math.hypot(x-WC.x,z-WC.z);
  let h=3.4*(nz2(x,z)+.9)+sm(WR*.74,WR*.9,rd)*(48+24*nz2(x*1.7,z*1.7))+sm(WR*.92,WR*1.5,rd)*90;
@@ -332,11 +337,21 @@ function hf(x,z){
  h+=gau(x,z,520,620,150,190,58)+gau(x,z,650,-560,180,210,42)+gau(x,z,280,-1220,160,180,48)+gau(x,z,-900,900,130,160,32)+gau(x,z,-760,420,100,130,22)+gau(x,z,-560,-520,90,130,24);
  // Larger mountain massifs: raised ridgelines with broad foothills, away from settlement centres.
  h+=gau(x,z,-1030,-430,125,155,82)+gau(x,z,-280,780,135,160,88)+gau(x,z,-360,-1120,125,150,92)+gau(x,z,520,805,180,205,86);
+ // Varied landforms beyond the named peaks: broken ridges, isolated rocky hills and rolling open country.
+ const ridgeA=Math.pow(Math.max(0,Math.cos((x+z*.42)*.018)),7),ridgeB=Math.pow(Math.max(0,Math.cos((z-x*.31)*.021)),9);
+ h+=gau(x,z,255,-365,190,230,25)*(.58+.42*ridgeA)+gau(x,z,-1120,150,175,235,22)*(.55+.45*ridgeB)+gau(x,z,880,300,210,185,28)*(.6+.4*ridgeA)+gau(x,z,900,930,205,175,24)*(.6+.4*ridgeB);
+ h+=(Math.sin(x*.016+Math.sin(z*.012)*1.8)+Math.cos(z*.019-x*.008))*1.05;
  const dr=Math.min(pd(ROAD1,x,z),pd(ROAD2,x,z),pd(ROAD3,x,z),pd(ROAD4,x,z),pd(ROAD5,x,z),pd(ROAD6,x,z),pd(ROAD7,x,z),pd(ROAD8,x,z),pd(ROAD9,x,z),pd(ROAD10,x,z),pd(ROAD11,x,z),pd(ROAD12,x,z),pd(ROAD13,x,z),pd(ROAD14,x,z),pd(ROAD15,x,z),pd(ROAD16,x,z),pd(ROAD17,x,z),pd(ROAD18,x,z),pd(ROAD19,x,z),pd(ROAD20,x,z),pd(ROAD21,x,z),pd(ROAD22,x,z),pd(ROAD23,x,z));h*=1-.82*(1-sm(4,13,dr));
  const dv=Math.min(pd(RIV1,x,z),pd(RIV2,x,z));h*=1-.92*(1-sm(6,18,dv));h-=1.8*(1-sm(3.2,6.4,dv));
  let dw=dv;
  for(const p of PON){const d=Math.hypot(x-p.x,z-p.z);if(p.f!==0)h*=1-.9*(1-sm(p.r*1.1,p.r*2.2,d));h-=p.d*(1-sm(p.r*.55,p.r*1.15,d));dw=Math.min(dw,d-p.r*.9+4.5)}
  for(const q of PL)h*=sm(q[2],q[3],Math.hypot(x-q[0],z-q[1]));
+ // Carve continuous, walkable cave corridors and larger chambers into the mountain heightfield.
+ for(const c of CAVE_PATHS){const dx=x-c.x,dz=z-c.z,u=-(dx*Math.sin(c.face)+dz*Math.cos(c.face)),v=dx*Math.cos(c.face)-dz*Math.sin(c.face);
+  const along=sm(-12,-2,u)*(1-sm(c.length-3,c.length+15,u)),across=1-sm(c.width*.72,c.width*1.72,Math.abs(v));
+  const corridor=along*across,cy=c.floor+Math.max(0,u)*.012;h+=(cy-h)*corridor;
+  const chamberD=Math.hypot(u-(c.length-10),v),chamber=1-sm(13,25,chamberD);h+=(c.floor+.18-h)*chamber;
+ }
  LDr=Math.min(dr,pd(FOOT,x,z)*1.5);LDv=dw;return h;
 }
 const GN=521,TS=5.45,GX=WC.x-1400,GZ=WC.z-1400,HG=new Float32Array(GN*GN),DR=new Float32Array(GN*GN),DV=new Float32Array(GN*GN);
@@ -360,6 +375,8 @@ function okMove(ox,oz,nx,nz){const g1=gh(nx,nz),g0=gh(ox,oz),d=Math.hypot(nx-ox,
   tmp.copy(cG).lerp(cF,f*.85).lerp(cS,w1*.9).lerp(cA,w2*.95)
    .lerp(cFrost,frost*.78).lerp(cCoast,coast*.66).lerp(cAsh,ash*.7).lerp(cWist,wist*.62).lerp(cHigh,high*.55).lerp(cOut,outpost*.65).lerp(cPort,port*.72).lerp(cTemple,temple*.62).lerp(cMarsh,marsh*.68)
    .lerp(cR,sm(.4,.85,sl)).lerp(cR,sm(16,28,h)*.8).lerp(cSn,sm(38,56,h)).lerp(cD,1-sm(4.5,8,DV[k])).lerp(cP,1-sm(2.4,3.8,DR[k]));
+  const patch=.5+.5*Math.sin(x*.017+Math.sin(z*.013)*1.7)*Math.cos(z*.019-x*.011);
+  tmp.lerp(cc('#527a4e'),patch*(1-frost)*(1-coast)*.17).lerp(cc('#b59a69'),(1-patch)*(1-frost)*(1-coast)*.12).lerp(cc('#6a6870'),sm(24,44,h)*.24);
   col[k*3]=tmp.r;col[k*3+1]=tmp.g;col[k*3+2]=tmp.b;
  }
  for(let i=0;i<GN-1;i++)for(let j=0;j<GN-1;j++){const a=i*GN+j,b=a+1,c=a+GN,d=c+1;ix.push(a,c,b,b,c,d)}
@@ -448,49 +465,45 @@ regionSign('DEMON PURGATORY',280,-1220,'#c34d68');
 regionSign('FROST CAVERN',-970,-400,'#9dbbd3');
 regionSign('OKUYIA CAVERN',-345,710,'#9c9ca8');
 regionSign('DEMON CAVERN',-300,-1110,'#bc6a73');
-const TGm={tr:new THREE.CylinderGeometry(.35,.5,2.4,6),sp:new THREE.SphereGeometry(2.1,8,6),cn:new THREE.ConeGeometry(1.8,3.2,7)},tM=M('#5b3a2a'),bM=M('#2a1a22'),pM=M('#2f5a4a'),sM=M('#eef6ff'),dM=M('#4a2a38'),LFs=[M('#ff9ccf'),M('#d0503a'),M('#3f8a5a')];
+const TGm={tr:new THREE.CylinderGeometry(.35,.5,2.4,6),sp:new THREE.SphereGeometry(2.1,8,6),cn:new THREE.ConeGeometry(1.8,3.2,7),br:new THREE.CylinderGeometry(.12,.3,2.4,5),leaf:new THREE.IcosahedronGeometry(1,1),oak:new THREE.DodecahedronGeometry(1,1)},tM=M('#5b3a2a'),bM=M('#2a1a22'),pM=M('#2f5a4a'),sM=M('#eef6ff'),dM=M('#4a2a38'),LFs=[M('#ff9ccf'),M('#d0503a'),M('#3f8a5a')];
 const vegetationGroup=new THREE.Group();scene.add(vegetationGroup);
 const forestBatches={};
-function forestPart(key,geo,mat,x,y,z,sx,sy,sz,rz=0){
- const b=forestBatches[key]||(forestBatches[key]={geo,mat,items:[]});b.items.push([x,y,z,sx,sy,sz,rz]);
+function forestPart(key,geo,mat,x,y,z,sx,sy,sz,rz=0,rx=0,ry=0){
+ const b=forestBatches[key]||(forestBatches[key]={geo,mat,items:[]});b.items.push([x,y,z,sx,sy,sz,rz,rx,ry]);
 }
-function tree(x,z,k){const y=gh(x,z),q=nz2(x*.6,z*.6);
- // Mature trees are batched into InstancedMeshes to keep dense woodland practical on laptops.
- if(k===0){
-   const leaf=LFs[q>.1?0:q<-.15?2:1];
-   forestPart('deciduous-trunk',TGm.tr,tM,x,y+3.25,z,2.15,2.75,2.15);
-   forestPart('deciduous-leaves-'+(q>.1?0:q<-.15?2:1),TGm.sp,leaf,x,y+8,z,2.25,1.75,2.2);
-   forestPart('deciduous-branches',TGm.tr,tM,x-1.25,y+5,z+.1,.72,1.55,.72,-.42);
-   forestPart('deciduous-branches',TGm.tr,tM,x+1.2,y+5,z-.2,.72,1.55,.72,.38);
- }else if(k===1){
-   forestPart('fir-trunk',TGm.tr,tM,x,y+8.2,z,2.1,7.2,2.1);
-   // Layered, irregular leaf clusters replace the obvious stacked cone silhouette.
-   for(let c=0;c<5;c++){
-     const a=q*2.4+c*2.399,rad=(c%2?2.6:1.5),yy=11+c*3.5;
-     forestPart('fir-leaves-'+(c%3),TGm.sp,LFs[(c+Math.abs(Math.floor(q*9)))%3],
-       x+Math.cos(a)*rad,y+yy,z+Math.sin(a)*rad,2.7+(c%2)*.55,2.5,2.65);
-   }
-   forestPart('fir-crown',TGm.sp,pM,x,y+27,z,2.2,3.1,2.2);
+function tree(x,z,k){
+ const y=gh(x,z),q=nz2(x*.6,z*.6),seed=Math.abs(Math.sin(x*12.9898+z*78.233)*43758.5453),r=seed-Math.floor(seed);
+ const family=k===0?Math.floor(r*4):k===1?4+Math.floor(r*2):6+Math.floor(r*2),scale=.72+r*.78,rot=r*6.283;
+ const leaf=(id)=>LFs[id%LFs.length],branch=(id,bx,by,bz,len,rx,ry,rz,thick=.7)=>forestPart('branch-'+id,TGm.br,tM,bx,by,bz,thick,len/2.4,thick,rz,rx,ry);
+ if(family===0||family===3||family===7){
+  const mat=family===0?LFs[2]:family===3?LFs[1]:dM,geo=family===3?TGm.oak:TGm.sp;
+  forestPart('broad-trunk',TGm.tr,tM,x,y+7*scale,z,1.25*scale,6.1*scale,1.25*scale,rot*.08);
+  for(let b=0;b<5;b++){const a=rot+b*1.257,rad=(3.2+(b%2)*1.5)*scale,yy=(7.5+(b%3)*1.8)*scale;branch('broad',x+Math.cos(a)*rad*.48,y+yy,z+Math.sin(a)*rad*.48,5.2*scale,Math.cos(a)*-.72,.0,Math.sin(a)*.72,.62*scale);forestPart('broad-crown-'+family,geo,mat,x+Math.cos(a)*rad,y+(12+(b%2)*1.4)*scale,z+Math.sin(a)*rad,(3.8+(b%2))*scale,2.8*scale,(3.5+(b%3)*.4)*scale,rot+a*.1)}
+  forestPart('broad-crown-'+family,geo,mat,x,y+15*scale,z,4.6*scale,3.5*scale,4.5*scale,rot);
+ }else if(family===1){
+  forestPart('sakura-trunk',TGm.tr,tM,x,y+7*scale,z,.8*scale,6.4*scale,.8*scale,rot*.12);
+  for(let b=0;b<6;b++){const a=rot+b*1.047,rad=(3.8+(b%2))*scale;branch('sakura',x+Math.cos(a)*rad*.5,y+(8+b%2)*scale,z+Math.sin(a)*rad*.5,6.2*scale,-.45*Math.cos(a),0,-.45*Math.sin(a),.42*scale);forestPart('sakura-blossom',TGm.oak,LFs[0],x+Math.cos(a)*rad,y+(11+(b%3))*scale,z+Math.sin(a)*rad,2.7*scale,1.7*scale,2.7*scale,rot+a)}
+ }else if(family===2){
+  forestPart('willow-trunk',TGm.tr,tM,x,y+9*scale,z,.78*scale,8.2*scale,.78*scale,rot*.1);
+  for(let b=0;b<7;b++){const a=rot+b*.897,rad=(3.4+(b%3)*.65)*scale,drop=(2.8+(b%3))*scale;branch('willow',x+Math.cos(a)*rad*.5,y+(12-drop*.35),z+Math.sin(a)*rad*.5,7*scale,.65*Math.cos(a),0,.65*Math.sin(a),.32*scale);forestPart('willow-leaves',TGm.sp,LFs[2],x+Math.cos(a)*rad,y+(12-drop)*scale,z+Math.sin(a)*rad,1.15*scale,2.8*scale,1.15*scale,rot+a)}
+ }else if(family===4||family===5){
+  forestPart('conifer-trunk',TGm.tr,bM,x,y+13*scale,z,.72*scale,12*scale,.72*scale,rot*.08);
+  const tiers=family===4?6:8;
+  for(let b=0;b<tiers;b++){const a=rot+b*2.399,rad=(family===4?2.8:2.2)*(1-b/tiers*.55)*scale,yy=(7+b*(family===4?3.3:2.7))*scale;branch('conifer',x+Math.cos(a)*rad*.32,y+yy,z+Math.sin(a)*rad*.32,rad*2.6,.4*Math.cos(a),0,.4*Math.sin(a),.34*scale);forestPart('conifer-leaves-'+family,TGm.cn, family===4?LFs[2]:LFs[1],x+Math.cos(a)*rad*.55,y+yy+1.1*scale,z+Math.sin(a)*rad*.55,rad*.95,2.4*scale,rad*.95,rot+a)}
  }else{
-   forestPart('dark-trunk',TGm.tr,bM,x,y+8,z,2.25,6.8,2.25);
-   for(let c=0;c<6;c++){
-     const a=q*1.7+c*2.399,rad=1.4+(c%3)*.9,yy=12+c*2.8;
-     forestPart('dark-leaves-'+(c%3),TGm.sp,dM,x+Math.cos(a)*rad,y+yy,z+Math.sin(a)*rad,2.8,2.5,2.8);
-   }
-   forestPart('dark-crown',TGm.sp,dM,x,y+28,z,2.5,3.2,2.5);
+  forestPart('twisted-trunk',TGm.tr,bM,x,y+10*scale,z,1.05*scale,9*scale,.8*scale,rot*.22,.12*Math.sin(rot),0);
+  for(let b=0;b<6;b++){const a=rot+b*1.047,rad=(2.5+(b%3))*scale;branch('deadwood',x+Math.cos(a)*rad*.5,y+(11+b%2)*scale,z+Math.sin(a)*rad*.5,5.8*scale,-.65*Math.cos(a),0,-.65*Math.sin(a),.48*scale);if(b%2===0)forestPart('blood-leaves',TGm.leaf,LFs[1],x+Math.cos(a)*rad,y+(14+b%2)*scale,z+Math.sin(a)*rad,1.8*scale,1.3*scale,1.8*scale,rot+a)}
  }
- SOL.push({x,z,r:1.45,kind:'tree'});
+ SOL.push({x,z,r:1.25*scale,kind:'tree'});
 }
 function buildForestInstances(){
  const dummy=new THREE.Object3D();
  for(const b of Object.values(forestBatches)){
-   if(!b.items.length)continue;
-   const inst=new THREE.InstancedMesh(b.geo,b.mat,b.items.length);
-   b.items.forEach((v,i)=>{dummy.position.set(v[0],v[1],v[2]);dummy.rotation.set(0,0,v[6]);dummy.scale.set(v[3],v[4],v[5]);dummy.updateMatrix();inst.setMatrixAt(i,dummy.matrix)});
-   inst.instanceMatrix.needsUpdate=true;inst.castShadow=true;inst.receiveShadow=true;vegetationGroup.add(inst);
+  if(!b.items.length)continue;const inst=new THREE.InstancedMesh(b.geo,b.mat,b.items.length);
+  b.items.forEach((v,i)=>{dummy.position.set(v[0],v[1],v[2]);dummy.rotation.set(v[7]||0,v[8]||0,v[6]||0);dummy.scale.set(v[3],v[4],v[5]);dummy.updateMatrix();inst.setMatrixAt(i,dummy.matrix)});
+  inst.instanceMatrix.needsUpdate=true;inst.castShadow=true;inst.receiveShadow=true;vegetationGroup.add(inst);
  }
 }
-
 {let rs=1337;const rnd=()=>{rs=(rs*1664525+1013904223)>>>0;return rs/4294967296},cvc=[[-55,-50],[50,-160],[75,-275]];let n=0;
  for(let t=0;t<36000&&n<1450;t++){const a=rnd()*6.283,r=Math.sqrt(rnd())*1180,x=WC.x+Math.cos(a)*r,z=WC.z+Math.sin(a)*r,h=gh(x,z);
   if(h<WL+.3||h>22)continue;
@@ -535,24 +548,36 @@ regionGrove(250,-480,310,2,210,235,717);regionGrove(860,270,260,0,205,220,718);
  }
 }
 
-// Three real cave mouths set into raised mountain slopes. Each has a dark recessed
-// throat, carved arch silhouette and stone framing; none is placed in a town footprint.
-function mountainCave(x,z,face,width=8,height=11){
- const y=gh(x,z),g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=face;scene.add(g);
- const dark=new THREE.MeshBasicMaterial({color:'#050609',side:THREE.DoubleSide});
- const rock=M('#625d5b'),rockDark=M('#39383a'),inner=M('#111318');
- const shape=new THREE.Shape();shape.moveTo(-width,0);shape.lineTo(-width,height*.68);shape.quadraticCurveTo(-width*.72,height*1.13,0,height*1.12);shape.quadraticCurveTo(width*.72,height*1.13,width,height*.68);shape.lineTo(width,0);shape.closePath();
- const mouth=new THREE.Mesh(new THREE.ShapeGeometry(shape),dark);mouth.position.set(0,.2,.35);g.add(mouth);
- const throat=mesh(new THREE.BoxGeometry(width*1.7,height*.92,15),inner,0,height*.46,-7.2,g);throat.material.side=THREE.DoubleSide;
- const archPts=[];for(let i=0;i<=18;i++){const a=Math.PI-i*Math.PI/18;archPts.push(new THREE.Vector3(Math.cos(a)*width,height*.68+Math.sin(a)*height*.42,.72))}
- const archCurve=new THREE.CatmullRomCurve3(archPts),arch=new THREE.Mesh(new THREE.TubeGeometry(archCurve,36,1.05,8,false),rock);g.add(arch);
- for(const side of [-1,1]){
-   const pillar=mesh(new THREE.BoxGeometry(1.65,height*.7,1.8),rockDark,side*(width+.15),height*.34,.55,g);
-   const cap=mesh(new THREE.BoxGeometry(2.35,1.1,2.2),rock,side*(width+.15),height*.72,.55,g);
-   const rubble=mesh(new THREE.DodecahedronGeometry(1.8,0),rockDark,side*(width+1.2),.7,.8,g);rubble.scale.set(1.5,.7,1.15);
+// Fully traversable mountain caves: the heightfield is excavated before mesh creation;
+// these arch-roofed tunnels lead into enclosed chambers rather than ending at a dark plane.
+function mountainCave(c){
+ const g=new THREE.Group();g.position.set(c.x,c.floor,c.z);g.rotation.y=c.face;scene.add(g);
+ const rock=new THREE.MeshStandardMaterial({color:c.style==='frost'?'#66717e':c.style==='moss'?'#596b56':'#65534d',roughness:.98,envMapIntensity:.2});
+ const inner=new THREE.MeshStandardMaterial({color:c.style==='frost'?'#343e4b':c.style==='moss'?'#293a30':'#3d2926',roughness:1,side:THREE.DoubleSide});
+ const floorMat=new THREE.MeshStandardMaterial({color:'#514c47',roughness:1});
+ const w=c.width,h=9.2,len=c.length-8,segments=18,around=16,verts=[],indices=[];
+ for(let j=0;j<=segments;j++){const z=-len*j/segments;for(let i=0;i<=around;i++){const a=Math.PI*i/around;verts.push(Math.cos(a)*w,Math.sin(a)*h,z)}}
+ for(let j=0;j<segments;j++)for(let i=0;i<around;i++){const a=j*(around+1)+i,b=a+around+1;indices.push(a,b,a+1,a+1,b,b+1)}
+ const roofGeo=new THREE.BufferGeometry();roofGeo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));roofGeo.setIndex(indices);roofGeo.computeVertexNormals();
+ const roof=new THREE.Mesh(roofGeo,rock);roof.material.side=THREE.DoubleSide;roof.castShadow=true;g.add(roof);
+ // Thick side walls make the tunnel feel cut through solid stone; the centre remains clear for walking.
+ for(const side of [-1,1]){const wall=new THREE.Mesh(new THREE.BoxGeometry(1.7,h,len),inner);wall.position.set(side*(w-.25),h*.48,-len*.5);g.add(wall);
+  const ribPts=[];for(let i=0;i<=18;i++){const a=Math.PI*i/18;ribPts.push(new THREE.Vector3(Math.cos(a)*w,Math.sin(a)*h,-len*.5));}
  }
- const brow=mesh(new THREE.DodecahedronGeometry(2.2,1),rockDark,0,height*1.02,-.05,g);brow.scale.set(width*1.2,.72,1.5);
- SOL.push({x,z,r:width+2});
+ const floor=new THREE.Mesh(new THREE.BoxGeometry(w*1.85,.34,len+2),floorMat);floor.position.set(0,-.17,-len*.5);floor.receiveShadow=true;g.add(floor);
+ // Entrance arch, natural stone ribs and scattered mineral formations.
+ for(let r=0;r<4;r++){const z=-r*15,pts=[];for(let i=0;i<=20;i++){const a=Math.PI*i/20;pts.push(new THREE.Vector3(Math.cos(a)*(w+.35),Math.sin(a)*(h+.25),z))}const curve=new THREE.CatmullRomCurve3(pts),rib=new THREE.Mesh(new THREE.TubeGeometry(curve,32,.42,7,false),rock);g.add(rib)}
+ const chamberZ=-(c.length-13),domeGeo=new THREE.SphereGeometry(1,24,16,0,Math.PI*2,0,Math.PI/2),dome=new THREE.Mesh(domeGeo,rock);dome.scale.set(w*2.05,h*1.05,w*1.9);dome.position.set(0,0,chamberZ);g.add(dome);
+ const back=new THREE.Mesh(new THREE.DodecahedronGeometry(w*1.35,2),inner);back.scale.set(1,.9,.45);back.position.set(0,h*.42,chamberZ-w*1.48);g.add(back);
+ const crystalMat=new THREE.MeshStandardMaterial({color:c.style==='frost'?'#8bd8f2':c.style==='moss'?'#8abf79':'#e68a55',emissive:c.style==='frost'?'#174b68':c.style==='moss'?'#173c20':'#4a1c0c',emissiveIntensity:.45,roughness:.35,metalness:.12});
+ for(let i=0;i<12;i++){const a=i*2.399,r=w*(.55+(i%3)*.2),x=Math.cos(a)*r,z=chamberZ+Math.sin(a)*r*.72,ht=1.8+(i%4)*1.15;const crystal=new THREE.Mesh(new THREE.ConeGeometry(.55+(i%3)*.2,ht,5),crystalMat);crystal.position.set(x,ht*.5-.02,z);crystal.rotation.z=(i%2?.18:-.18);g.add(crystal)}
+ for(let i=0;i<8;i++){const a=i*2.4,r=w*(.35+(i%3)*.18),x=Math.cos(a)*r,z=-12-i*5,ht=1.2+(i%3)*.7;const stal=new THREE.Mesh(new THREE.ConeGeometry(.35,ht,5),rock);stal.position.set(x,h-ht*.5-.2,z);stal.rotation.z=Math.PI;g.add(stal)}
+ const glow=new THREE.PointLight(c.style==='frost'?0x83cfff:c.style==='moss'?0x8acb78:0xff965f,.72,42);glow.position.set(0,5,chamberZ+2);glow.userData.keepAtLow=true;g.add(glow);
+ const archPts=[];for(let i=0;i<=24;i++){const a=Math.PI*i/24;archPts.push(new THREE.Vector3(Math.cos(a)*w,Math.sin(a)*h,.45))}
+ const arch=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(archPts),36,.75,8,false),rock);g.add(arch);
+ for(const side of [-1,1]){const pillar=new THREE.Mesh(new THREE.DodecahedronGeometry(2.1,1),rock);pillar.scale.set(.85,2.2,.9);pillar.position.set(side*(w+.2),2.1,.1);g.add(pillar)}
+ // Do not add a SOL blocker at the mouth: the player must be able to walk straight inside.
+ return g;
 }
 buildForestInstances();
 
@@ -734,9 +759,7 @@ buildForestInstances();
  makeBatch(trunkGeo,trunkMat,trunkData);leafData.forEach((data,i)=>makeBatch(crownGeo,leafMats[i],data));
  window.MOONBLADE_VISIBLE_FOREST_INSTANCES=trunkData.length;
 }
-mountainCave(-970,-380,.62,8.5,11.5);
-mountainCave(-345,735,-.72,8,11);
-mountainCave(-300,-1080,.62,8.5,12);
+CAVE_PATHS.forEach(mountainCave);
 const rp=(a,f)=>{const i=Math.round(f*(a.length-1));return{x:a[i][0],z:a[i][1],a:tgA(a,a[i][0],a[i][1])}};
 function torii(x,z,a,s,m,tilt){const g=new THREE.Group();g.position.set(x,gh(x,z),z);g.rotation.y=a;if(tilt)g.rotation.z=tilt;scene.add(g);
  [-1,1].forEach(d=>{mesh(new THREE.CylinderGeometry(.35*s,.42*s,7*s,8),m||redM,d*3.2*s,3.5*s,0,g);SOL.push({x:x+Math.cos(a)*d*3.2*s,z:z-Math.sin(a)*d*3.2*s,r:.7*s})});
