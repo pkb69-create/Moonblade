@@ -2635,11 +2635,12 @@ gl_FragColor=vec4(mix(c,vec3(.95,.65,.8),f*.6)+k*vec3(.18,.3,.3),1.);}`});
 water.forEach(w=>w.material=wm);
 /* post: AO, light shafts, bloom, grade */
 const P2={c:{value:main.texture},z:{value:main.depthTexture},px:{value:new T3.Vector2()},s:{value:new T3.Vector2()},ray:{value:0},t:U.t};
+window.MOONBLADE_POST_UNIFORMS=P2;P2.focus={value:8.5};P2.focusRange={value:34};P2.dof={value:.22};P2.grade={value:.72};
 const qs=new T3.Scene(),qc=new T3.OrthographicCamera(-1,1,1,-1,0,1);
 qs.add(new T3.Mesh(new T3.PlaneGeometry(2,2),new T3.ShaderMaterial({uniforms:P2,depthTest:false,depthWrite:false,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
-fragmentShader:`uniform sampler2D c,z;uniform vec2 px,s;uniform float ray,t;varying vec2 v;
+fragmentShader:`uniform sampler2D c,z;uniform vec2 px,s;uniform float ray,t,focus,focusRange,dof,grade;varying vec2 v;
 float L(vec2 u){float d=texture2D(z,u).x;return .2/(1200.1-(d*2.-1.)*1199.9)*1200.;}
-void main(){vec3 col=texture2D(c,v).rgb,b=vec3(0.);float d=L(v),ao=0.,g=0.;
+void main(){float d=L(v);float blur=clamp(abs(d-focus)/max(focusRange,1.),0.,1.)*dof;vec3 sharp=texture2D(c,v).rgb;vec3 soft=(texture2D(c,v+px*vec2(2.,0.)*blur).rgb+texture2D(c,v-px*vec2(2.,0.)*blur).rgb+texture2D(c,v+px*vec2(0.,2.)*blur).rgb+texture2D(c,v-px*vec2(0.,2.)*blur).rgb)*.25;vec3 col=mix(sharp,soft,blur*.72),b=vec3(0.);float ao=0.,g=0.;
 for(int i=0;i<4;i++){float a=float(i)*1.5708;vec2 o=vec2(cos(a),sin(a))*px;
  float n=(L(v+o*7.)+L(v-o*7.))*.5;ao+=smoothstep(.02,.5,d-n)*(1.-smoothstep(.8,2.5,d-n));
  b+=max(texture2D(c,v+o*5.).rgb-.88,0.)+max(texture2D(c,v+o*11.).rgb-.88,0.);}
@@ -2647,7 +2648,7 @@ col*=1.-ao/4.*.38;col+=b*.045;
 for(int i=1;i<=4;i++){vec2 u=mix(v,s,float(i)/5.);g+=step(.99999,texture2D(z,u).x);}
 col+=vec3(1.,.72,.55)*g/4.*ray*smoothstep(.9,0.,distance(v,s));
 col=mix(col,col*col*(3.-2.*col),.3);col*=mix(vec3(.96,.97,1.06),vec3(1.05,1.,.95),dot(col,vec3(.33)));
-col*=1.-.35*pow(distance(v,vec2(.5))*1.35,3.);col+=(fract(sin(dot(v+fract(t),vec2(12.9,78.2)))*43758.5)-.5)*.02;
+col*=1.-.35*pow(distance(v,vec2(.5))*1.35,3.);float lum=dot(col,vec3(.299,.587,.114));vec3 shadowTint=vec3(.88,.91,.86),highlightTint=vec3(1.08,.99,.86);vec3 film=col*mix(shadowTint,highlightTint,smoothstep(.18,.82,lum));film=mix(vec3(lum),film,.86);film=(film-.5)*1.08+.49;col=mix(col,film,grade*.72);col+=(fract(sin(dot(v+fract(t),vec2(12.9,78.2)))*43758.5)-.5)*.012;
 gl_FragColor=vec4(col,1.);}`})));
 let on=true,fr=0;const sv=V(0,0,0),dir=V(-.4,.3,-1).normalize(),fw=V(0,0,0),sz=new T3.Vector2();
 addEventListener('keydown',e=>{if(e.code==='F8'){e.preventDefault();on=!on}});
@@ -2962,6 +2963,74 @@ setInterval(()=>{const c=$('cc');b.style.display=$('ov').style.display==='none'&
    }catch(e){stats.failed++}
  });
  window.MOONBLADE_CULLING_STATS=stats;
+})();
+</script>
+
+
+<script>
+/* MOONBLADE TOWN EXPANSION, FRACTAL TREES, PBR, CINEMATIC VISUALS & ECONOMY */
+(()=>{
+ if(window.MOONBLADE_TOWN_ECONOMY_ACTIVE||typeof THREE==='undefined'||typeof scene==='undefined'||typeof P==='undefined')return;
+ window.MOONBLADE_TOWN_ECONOMY_ACTIVE=true;
+ const T=THREE,root=new T.Group();root.name='MoonbladeOldTownExpansion';scene.add(root);
+ const canvasTex=(base,draw)=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,128,128);draw(x);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;return t};
+ const woodTex=canvasTex('#79533b',g=>{for(let i=0;i<220;i++){g.strokeStyle=i%2?'#4e3529':'#a47a54';g.globalAlpha=.22+Math.random()*.35;g.lineWidth=1+Math.random()*2;g.beginPath();g.moveTo(Math.random()*128,0);g.lineTo(Math.random()*128,128);g.stroke()}g.globalAlpha=1}),
+ roofTex=canvasTex('#343b43',g=>{for(let y=0;y<128;y+=13){g.strokeStyle='#657078';g.lineWidth=2;g.beginPath();g.moveTo(0,y);g.lineTo(128,y);g.stroke();for(let x=(y/13%2)*10;x<128;x+=20){g.strokeStyle='#20272f';g.beginPath();g.arc(x,y,10,0,Math.PI);g.stroke()}}}),
+ plasterTex=canvasTex('#d9cbb0',g=>{for(let i=0;i<900;i++){g.fillStyle=i%2?'#f2e8d3':'#8d806b';g.globalAlpha=.07;g.fillRect(Math.random()*128,Math.random()*128,1+Math.random()*3,1+Math.random()*3)}g.globalAlpha=1}),
+ stoneTex=canvasTex('#77736a',g=>{for(let y=0;y<128;y+=20)for(let x=0;x<128;x+=27){g.strokeStyle='#4f514d';g.lineWidth=2;g.strokeRect(x+(y%40?0:8),y,25,18)}});
+ const pbr=(map,rough=.82,metal=.02,bump=.07)=>new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:bump,roughness:rough,metalness:metal});
+ const wood=pbr(woodTex,.86,.02,.12),roof=pbr(roofTex,.68,.08,.09),plaster=pbr(plasterTex,.94,0,.035),stone=pbr(stoneTex,.96,0,.13),dark=new T.MeshStandardMaterial({color:'#342720',roughness:.9}),paper=new T.MeshStandardMaterial({color:'#f1e4c9',roughness:.95}),red=new T.MeshStandardMaterial({color:'#843c35',roughness:.88}),lantern=new T.MeshStandardMaterial({color:'#ffc979',emissive:'#a95720',emissiveIntensity:.75,roughness:.5});
+ const box=(par,mat,w,h,d,x,y,z,rz=0)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.rotation.z=rz;m.castShadow=true;m.receiveShadow=true;par.add(m);return m};
+ const labelMat=(txt)=>{const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');g.fillStyle='#3b211d';g.fillRect(0,0,512,128);g.strokeStyle='#c5a36c';g.lineWidth=7;g.strokeRect(8,8,496,112);g.fillStyle='#f5dfb5';g.font='bold 58px Georgia';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,256,65);const tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;return new T.MeshStandardMaterial({map:tx,roughness:.8})};
+ const building=(x,z,kind,index)=>{const g=new T.Group();g.position.set(x,gh(x,z),z);root.add(g);const shop=kind==='shop',w=shop?9.2:8.1,d=shop?8.7:8.2,levels=(!shop&&index%3===0)?2:1,h=3.2;
+  box(g,stone,w+.7,.38,d+.7,0,.19,0);box(g,plaster,w,h*levels,d,0,.38+h*levels/2,0);
+  for(let lv=0;lv<levels;lv++){const y=.42+lv*h;for(const sx of[-1,1])for(const sz of[-1,1])box(g,wood,.24,h+.12,.24,sx*(w/2-.13),y+h/2,sz*(d/2-.13));box(g,wood,w+.25,.19,.2,0,y+.16,d/2+.02);box(g,wood,w+.25,.19,.2,0,y+h-.15,d/2+.02);
+   if(lv===0){box(g,dark,2.25,2.35,.16,0,y+1.18,d/2+.12);for(let j=-3;j<=3;j++)box(g,wood,.055,2.05,.05,j*.31,y+1.2,d/2+.23);for(const sx of[-1,1]){box(g,wood,1.25,1.25,.15,sx*2.55,y+2.0,d/2+.12);box(g,paper,1.02,1.03,.06,sx*2.55,y+2.0,d/2+.22)}}else{for(const sx of[-1,1]){box(g,wood,1.55,1.25,.14,sx*2,y+1.8,d/2+.12);box(g,paper,1.25,1.02,.06,sx*2,y+1.8,d/2+.22)}}}
+  const ry=.45+levels*h+.72,half=w*.64;box(g,roof,half*1.5,.42,d+1.8,-half*.34,ry+half*.17,0,.47);box(g,roof,half*1.5,.42,d+1.8,half*.34,ry+half*.17,0,-.47);box(g,wood,w+1.35,.2,d+1.35,0,ry-.3,0);
+  if(shop){box(g,red,w*.84,.18,.35,0,2.8,d/2+.5);for(let i=-2;i<=2;i++)box(g,paper,.09,.8,.12,i*.72,2.38,d/2+.72);box(g,labelMat(['茶屋','道具屋','衣料','薬屋'][index%4]),3.5,1.05,.12,0,4.05,d/2+.5);box(g,wood,w*.9,.2,1.1,0,1.05,d/2+.62);for(let i=0;i<4;i++)box(g,wood,.55,.48,.55,-3.1+i*2.05,.68,d/2+1.3)}
+  else{box(g,wood,1.8,2.2,.14,0,1.45,d/2+.16);for(let i=-1;i<=1;i++)box(g,paper,.42,1.65,.055,i*.52,1.45,d/2+.25)}
+  box(g,wood,.7,.8,.7,-w*.42,2.35,d/2+.6);box(g,lantern,.48,.62,.48,-w*.42,2.35,d/2+.6);box(g,wood,.78,.12,.78,-w*.42,2.72,d/2+.6);
+  if(levels>1)box(g,wood,w*.7,.14,1.1,0,4.0,d/2+.55);
+  SOL.push({x,z,r:Math.max(w,d)*.58});return g};
+ const roadMat=new T.MeshStandardMaterial({color:'#77746b',roughness:1});
+ for(let z=48;z<116;z+=2.5){const x=Math.sin(z*.045)*1.15;box(root,roadMat,7.8,.11,2.35,x,gh(x,z)+.07,z)}
+ const homes=[[-35,57],[-35,78],[-35,99],[35,57],[35,78],[35,99],[-24,112],[24,112]];homes.forEach((p,i)=>building(p[0],p[1],'home',i));
+ const shops=[[-18,59],[18,59],[-18,88],[18,88]];shops.forEach((p,i)=>building(p[0],p[1],'shop',i));
+ for(const side of[-1,1])for(const z of[54,72,90,108]){const x=side*27,y=gh(x,z);box(root,stone,.22,3.2,.22,x,y+1.6,z);box(root,wood,1.2,.16,.8,x,y+3.1,z);box(root,lantern,.68,.95,.56,x,y+2.35,z);const l=new T.PointLight('#ffb96b',.38,9,2);l.position.set(x,y+2.3,z);root.add(l)}
+ for(const [x,z] of[[-8,78],[8,78]]){const y=gh(x,z);box(root,wood,4.5,.2,2.7,x,y+2.3,z);box(root,red,4.7,.18,2.8,x,y+2.45,z);box(root,wood,3.9,.85,.16,x,y+.72,z+1.1);for(const dx of[-1.8,1.8])for(const dz of[-1,1])box(root,wood,.14,2.1,.14,x+dx,y+1.05,z+dz)}
+ // Recursive fractal branching; geometry is batched into instanced meshes.
+ const up=new T.Vector3(0,1,0),dummy=new T.Object3D(),branchGeo=new T.CylinderGeometry(.055,.12,1,5),leafGeo=new T.IcosahedronGeometry(1,1),branchM=pbr(woodTex,.92,0,.1),leafMats=['#526c49','#71834e','#3e6047','#8a7650'].map(c=>new T.MeshStandardMaterial({color:c,roughness:.92}));
+ const branchMatrices=[],leafMatrices=[[],[],[],[]];let seed=8231;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+ function limb(a,b,r,depth,leafIndex){const d=b.clone().sub(a),len=d.length();if(len<.18)return;dummy.position.copy(a).add(b).multiplyScalar(.5);dummy.quaternion.setFromUnitVectors(up,d.clone().normalize());dummy.scale.set(r,len,r);dummy.updateMatrix();branchMatrices.push(dummy.matrix.clone());
+  if(depth<=0){for(let k=0;k<4;k++){const p=b.clone().add(new T.Vector3((rnd()-.5)*1.4,(rnd()-.2)*1.3,(rnd()-.5)*1.4));dummy.position.copy(p);dummy.rotation.set(rnd()*6,rnd()*6,rnd()*6);const sc=.35+rnd()*.45;dummy.scale.set(sc,sc*.8,sc);dummy.updateMatrix();leafMatrices[leafIndex].push(dummy.matrix.clone())}return}
+  const count=depth===3?3:2;for(let i=0;i<count;i++){const angle=(i/count)*Math.PI*2+rnd()*.6,dir=new T.Vector3(Math.cos(angle)*(.65+rnd()*.3),.55+rnd()*.45,Math.sin(angle)*(.65+rnd()*.3)).normalize();const end=b.clone().add(dir.multiplyScalar(len*(.72+rnd()*.12)));limb(b,end,r*.68,depth-1,leafIndex)}}
+ const treeSites=[[-53,57],[-57,76],[-53,96],[-57,113],[53,57],[57,76],[53,96],[57,113],[-45,119],[45,119],[-64,88],[64,88]];
+ treeSites.forEach(([x,z],i)=>{const base=new T.Vector3(x,gh(x,z),z),height=12+rnd()*7,top=base.clone().add(new T.Vector3((rnd()-.5)*1.5,height,(rnd()-.5)*1.5));limb(base,top,.38,3,i%4)});
+ const branches=new T.InstancedMesh(branchGeo,branchM,branchMatrices.length);branchMatrices.forEach((m,i)=>branches.setMatrixAt(i,m));branches.instanceMatrix.needsUpdate=true;branches.computeBoundingSphere();branches.castShadow=true;branches.receiveShadow=true;root.add(branches);
+ leafMatrices.forEach((arr,i)=>{if(!arr.length)return;const leaves=new T.InstancedMesh(leafGeo,leafMats[i],arr.length);arr.forEach((m,j)=>leaves.setMatrixAt(j,m));leaves.instanceMatrix.needsUpdate=true;leaves.computeBoundingSphere();leaves.castShadow=false;leaves.receiveShadow=true;root.add(leaves)});
+ const KEY='moonblade_economy_v1',catalog=[
+  {id:'medicine',name:'Healing Medicine',type:'consumable',price:45,desc:'Restores 35 health when used.'},
+  {id:'wisteria_charm',name:'Wisteria Charm',type:'item',price:120,desc:'A protective keepsake. More effects can be added with quests.'},
+  {id:'festival',name:'Festival Yukata',type:'clothing',price:240,desc:'A traditional festival outfit.'},
+  {id:'ronin',name:'Wandering Ronin Haori',type:'clothing',price:320,desc:'A muted travelling cloak.'},
+  {id:'traveler',name:'Roadside Traveller Outfit',type:'clothing',price:180,desc:'A practical outfit for long journeys.'}
+ ];let data={yen:300,inventory:{},owned:['haori','corps','formal','traveler'],equipped:creator.outfit||'haori',claimed:[]};
+ try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(saved&&typeof saved==='object'){data.yen=Math.max(0,Number(saved.yen)||0);data.inventory=saved.inventory||{};data.owned=Array.isArray(saved.owned)?saved.owned:data.owned;data.claimed=Array.isArray(saved.claimed)?saved.claimed:[];data.equipped=saved.equipped||data.equipped}}catch(e){}
+ const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}},notify=t=>{if(typeof banner==='function')banner(t);else console.log(t)};
+ const economy={get balance(){return data.yen},get inventory(){return {...data.inventory}},get ownedClothing(){return data.owned.slice()},addMoney(amount,reason='Reward'){const n=Math.max(0,Math.floor(Number(amount)||0));if(!n)return data.yen;data.yen+=n;persist();refreshWallet();notify('+'+n+' ¥ · '+reason);return data.yen},rewardQuest(id,amount){id=String(id||'');if(!id||data.claimed.includes(id))return false;data.claimed.push(id);this.addMoney(amount,'Quest reward');persist();return true},purchase(id){const item=catalog.find(x=>x.id===id);if(!item)return false;if(item.type==='clothing'&&data.owned.includes(item.id))return false;if(data.yen<item.price){notify('Not enough money');return false}data.yen-=item.price;if(item.type==='clothing')data.owned.push(item.id);else data.inventory[id]=(data.inventory[id]||0)+1;persist();refreshWallet();renderShop();notify(item.name+' purchased');return true},equip(id){if(!data.owned.includes(id))return false;data.equipped=id;creator.outfit=id==='festival'?'festival':id==='ronin'?'ronin':id==='traveler'?'traveler':id;persist();try{const old=models[S.cur],fresh=buildPlayerRig();if(old){fresh.position.copy(old.position);fresh.rotation.copy(old.rotation);scene.remove(old);models[S.cur]=fresh;scene.add(fresh)}}catch(e){}renderShop();return true},use(id){if(!(data.inventory[id]>0))return false;if(id==='medicine'){const p=party&&party[0];if(!p||p.hp>=p.max){notify('Health is already full');return false}p.hp=Math.min(p.max,p.hp+35);data.inventory[id]--;persist();renderShop();notify('Healing medicine used');return true}return false}};
+ window.MOONBLADE_ECONOMY=economy;persist();
+ const style=document.createElement('style');style.textContent='#mbWallet{position:fixed;right:18px;top:18px;z-index:75;background:#241b16ef;border:1px solid #b99a65;border-radius:8px;color:#f4e6c9;padding:8px 12px;font:700 13px Georgia;box-shadow:0 4px 16px #0006}#mbMarketBtn{position:fixed;right:18px;top:58px;z-index:75;background:#53352a;border:1px solid #c7a36c;border-radius:7px;color:#f8e8c6;padding:8px 13px;font-weight:700;cursor:pointer}#mbMarket{position:fixed;z-index:110;inset:7% 50% auto auto;transform:translateX(50%);width:min(520px,94vw);max-height:86vh;overflow:auto;padding:18px;background:#211a16f5;border:1px solid #c4a36e;border-radius:12px;color:#f5e8d0;box-shadow:0 14px 55px #000c;font:14px Georgia}#mbMarket h2{margin:4px 0 10px;color:#e9c98c}#mbMarket .mbItem{display:grid;grid-template-columns:1fr auto;gap:8px;padding:12px 0;border-bottom:1px solid #806b503b}#mbMarket button{background:#76503a;border:1px solid #c4a36e;color:#fff1d6;border-radius:5px;padding:7px 10px;cursor:pointer}#mbMarket small{color:#cbb99e}#mbMarket .mbClose{float:right;background:#382820}#mbVisual{position:fixed;z-index:110;inset:12% 50% auto auto;transform:translateX(50%);width:min(390px,92vw);padding:18px;background:#211a16f5;border:1px solid #c4a36e;border-radius:12px;color:#f5e8d0;font:14px Georgia}#mbVisual input{width:100%}';document.head.appendChild(style);
+ const wallet=document.createElement('div');wallet.id='mbWallet';document.body.appendChild(wallet);const marketBtn=document.createElement('button');marketBtn.id='mbMarketBtn';marketBtn.textContent='町 Market';document.body.appendChild(marketBtn);
+ function refreshWallet(){wallet.textContent='¥ '+data.yen.toLocaleString('en-US')}
+ const panel=document.createElement('div');panel.id='mbMarket';panel.style.display='none';document.body.appendChild(panel);
+ function renderShop(){panel.innerHTML='<button class="mbClose" id="mbClose">Close</button><h2>町の商店 · Village Market</h2><p>Wallet: <b>¥ '+data.yen.toLocaleString('en-US')+'</b></p><p><small>Clothing purchases unlock outfits permanently. Consumables are stored in your inventory.</small></p>'+catalog.map(it=>{const owned=it.type==='clothing'&&data.owned.includes(it.id),equipped=data.equipped===it.id,count=data.inventory[it.id]||0;let action=owned?(equipped?'Equipped':'Equip'):it.type==='consumable'&&count?'Use ×'+count:'Buy';return '<div class="mbItem"><div><b>'+it.name+'</b><br><small>'+it.desc+'</small><br><small>'+(it.type==='clothing'?'Clothing':it.type==='consumable'?'Consumable':'Item')+'</small></div><div style="text-align:right"><b>¥ '+it.price+'</b><br><button data-item="'+it.id+'" '+(equipped?'disabled':'')+'>'+(owned?action:it.type==='consumable'&&count?'Use ×'+count:'Buy')+'</button></div></div>'}).join('')+'<h3>Inventory</h3><p>'+Object.entries(data.inventory).filter(x=>x[1]>0).map(([id,n])=>{const it=catalog.find(x=>x.id===id);return (it?it.name:id)+' × '+n}).join('<br>')||'No items yet.'+'</p>';
+  panel.querySelector('#mbClose').onclick=()=>panel.style.display='none';panel.querySelectorAll('[data-item]').forEach(b=>b.onclick=()=>{const id=b.dataset.item,it=catalog.find(x=>x.id===id);if(it.type==='clothing'&&data.owned.includes(id)){economy.equip(id)}else if(it.type==='consumable'&&(data.inventory[id]||0)>0){economy.use(id)}else economy.purchase(id)})}
+ marketBtn.onclick=()=>{renderShop();panel.style.display='block'};refreshWallet();renderShop();
+ const visual=document.createElement('button');visual.textContent='映像 Visual';visual.style.cssText='position:fixed;right:18px;top:103px;z-index:75;background:#47352a;border:1px solid #b99a65;border-radius:7px;color:#f8e8c6;padding:7px 12px;cursor:pointer';document.body.appendChild(visual);
+ const vp=document.createElement('div');vp.id='mbVisual';vp.style.display='none';vp.innerHTML='<button id="mbVClose" style="float:right">Close</button><h3>Old Japan · Film Look</h3><label>Depth of field <input id="mbDof" type="range" min="0" max="0.45" step="0.01" value="0.22"></label><p><small>Keep this subtle for clear combat and exploration.</small></p><label>Colour grade <input id="mbGrade" type="range" min="0" max="1" step="0.01" value="0.72"></label><p><small>Warm lantern highlights, earthy shadows and gentle film contrast.</small></p>';document.body.appendChild(vp);
+ visual.onclick=()=>vp.style.display='block';vp.querySelector('#mbVClose').onclick=()=>vp.style.display='none';
+ const post=window.MOONBLADE_POST_UNIFORMS;if(post){const saved=(()=>{try{return JSON.parse(localStorage.getItem('moonblade_visuals_v1')||'{}')}catch(e){return {}}})();post.dof.value=Number.isFinite(saved.dof)?saved.dof:.22;post.grade.value=Number.isFinite(saved.grade)?saved.grade:.72;const sync=()=>{post.dof.value=+vp.querySelector('#mbDof').value;post.grade.value=+vp.querySelector('#mbGrade').value;try{localStorage.setItem('moonblade_visuals_v1',JSON.stringify({dof:post.dof.value,grade:post.grade.value}))}catch(e){}};vp.querySelector('#mbDof').value=post.dof.value;vp.querySelector('#mbGrade').value=post.grade.value;vp.querySelector('#mbDof').oninput=sync;vp.querySelector('#mbGrade').oninput=sync}
+ const syncVisibility=()=>{const game=$('ov')&&$('ov').style.display==='none';wallet.style.display=game?'block':'none';marketBtn.style.display=game?'block':'none';visual.style.display=game?'block':'none';if(!game){panel.style.display='none';vp.style.display='none'}};setInterval(syncVisibility,400);
 })();
 </script>
 
