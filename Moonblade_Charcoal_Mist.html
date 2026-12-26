@@ -364,19 +364,18 @@ function gh(x,z){
 }
 function okMove(ox,oz,nx,nz){const g1=gh(nx,nz),g0=gh(ox,oz),d=Math.hypot(nx-ox,nz-oz)||1;return !(g1<WL-.35)&&!((g1-g0)/d>.95)}
 {const tg=new THREE.BufferGeometry(),pos=new Float32Array(GN*GN*3),col=new Float32Array(GN*GN*3),ix=[],cc=h=>new THREE.Color(h),
- cG=cc('#7fbf72'),cF=cc('#3f7f58'),cS=cc('#eef6ff'),cA=cc('#3a2430'),cR=cc('#6f6670'),cD=cc('#b9aa7e'),cP=cc('#cdb98f'),cSn=cc('#e8eef8'),tmp=new THREE.Color();
+ cG=cc('#7fbf72'),cF=cc('#3f7f58'),cS=cc('#eef6ff'),cA=cc('#3a2430'),cR=cc('#6f6670'),cD=cc('#b9aa7e'),cP=cc('#cdb98f'),cSn=cc('#e8eef8'),cFrost=cc('#b9c9dc'),cCoast=cc('#4d987d'),cAsh=cc('#a66b50'),cWist=cc('#8e638c'),cHigh=cc('#788b9b'),cOut=cc('#9aaec8'),cPort=cc('#3e8e9a'),cTemple=cc('#b39b68'),cMarsh=cc('#63795b'),cMoss=cc('#527a4e'),cDry=cc('#b59a69'),cRock=cc('#6a6870'),tmp=new THREE.Color();
  for(let i=0;i<GN;i++)for(let j=0;j<GN;j++){
   const k=i*GN+j,x=GX+j*TS,z=GZ+i*TS,h=HG[k];pos[k*3]=x;pos[k*3+1]=h;pos[k*3+2]=z;
   const hx=HG[i*GN+Math.min(GN-1,j+1)]-HG[i*GN+Math.max(0,j-1)],hz=HG[Math.min(GN-1,i+1)*GN+j]-HG[Math.max(0,i-1)*GN+j],sl=Math.hypot(hx,hz)/(2*TS);
   const w1=1-sm(120,260,Math.hypot(x-ZN[8].x,z-ZN[8].z)),w2=1-sm(120,280,Math.hypot(x-ZN[9].x,z-ZN[9].z)),f=Math.max(0,Math.min(1,.5+.7*nz2(x*1.3,z*1.3)));
   const dFrost=Math.hypot(x-650,z+560),dCoast=Math.hypot(x,z-820),dAsh=Math.hypot(x-500,z-180),dWist=Math.hypot(x+620,z-120),dHigh=Math.hypot(x-520,z-620),dOut=Math.hypot(x+760,z-420),dPort=Math.hypot(x-1050,z),dTemple=Math.hypot(x+900,z-900),dMarsh=Math.hypot(x+900,z+180);
   const frost=1-sm(34,105,dFrost),coast=1-sm(30,100,dCoast),ash=1-sm(32,105,dAsh),wist=1-sm(28,95,dWist),high=1-sm(35,110,dHigh),outpost=1-sm(28,100,dOut),port=1-sm(25,95,dPort),temple=1-sm(25,95,dTemple),marsh=1-sm(25,95,dMarsh);
-  const cFrost=cc('#b9c9dc'),cCoast=cc('#4d987d'),cAsh=cc('#a66b50'),cWist=cc('#8e638c'),cHigh=cc('#788b9b'),cOut=cc('#9aaec8'),cPort=cc('#3e8e9a'),cTemple=cc('#b39b68'),cMarsh=cc('#63795b');
   tmp.copy(cG).lerp(cF,f*.85).lerp(cS,w1*.9).lerp(cA,w2*.95)
    .lerp(cFrost,frost*.78).lerp(cCoast,coast*.66).lerp(cAsh,ash*.7).lerp(cWist,wist*.62).lerp(cHigh,high*.55).lerp(cOut,outpost*.65).lerp(cPort,port*.72).lerp(cTemple,temple*.62).lerp(cMarsh,marsh*.68)
    .lerp(cR,sm(.4,.85,sl)).lerp(cR,sm(16,28,h)*.8).lerp(cSn,sm(38,56,h)).lerp(cD,1-sm(4.5,8,DV[k])).lerp(cP,1-sm(2.4,3.8,DR[k]));
   const patch=.5+.5*Math.sin(x*.017+Math.sin(z*.013)*1.7)*Math.cos(z*.019-x*.011);
-  tmp.lerp(cc('#527a4e'),patch*(1-frost)*(1-coast)*.17).lerp(cc('#b59a69'),(1-patch)*(1-frost)*(1-coast)*.12).lerp(cc('#6a6870'),sm(24,44,h)*.24);
+  tmp.lerp(cMoss,patch*(1-frost)*(1-coast)*.17).lerp(cDry,(1-patch)*(1-frost)*(1-coast)*.12).lerp(cRock,sm(24,44,h)*.24);
   col[k*3]=tmp.r;col[k*3+1]=tmp.g;col[k*3+2]=tmp.b;
  }
  for(let i=0;i<GN-1;i++)for(let j=0;j<GN-1;j++){const a=i*GN+j,b=a+1,c=a+GN,d=c+1;ix.push(a,c,b,b,c,d)}
@@ -489,7 +488,7 @@ function tree(x,z,k){
  }else if(family===4||family===5){
   forestPart('conifer-trunk',TGm.tr,bM,x,y+13*scale,z,.72*scale,12*scale,.72*scale,rot*.08);
   const tiers=family===4?6:8;
-  for(let b=0;b<tiers;b++){const a=rot+b*2.399,rad=(family===4?2.8:2.2)*(1-b/tiers*.55)*scale,yy=(7+b*(family===4?3.3:2.7))*scale;branch('conifer',x+Math.cos(a)*rad*.32,y+yy,z+Math.sin(a)*rad*.32,rad*2.6,.4*Math.cos(a),0,.4*Math.sin(a),.34*scale);forestPart('conifer-leaves-'+family,TGm.cn, family===4?LFs[2]:LFs[1],x+Math.cos(a)*rad*.55,y+yy+1.1*scale,z+Math.sin(a)*rad*.55,rad*.95,2.4*scale,rad*.95,rot+a)}
+  for(let b=0;b<tiers;b++){const a=rot+b*2.399,rad=(family===4?2.8:2.2)*(1-b/tiers*.55)*scale,yy=(7+b*(family===4?3.3:2.7))*scale;branch('conifer',x+Math.cos(a)*rad*.32,y+yy,z+Math.sin(a)*rad*.32,rad*2.6,.4*Math.cos(a),0,.4*Math.sin(a),.34*scale);forestPart('conifer-leaves-'+family,TGm.leaf, family===4?LFs[2]:LFs[1],x+Math.cos(a)*rad*.55,y+yy+1.1*scale,z+Math.sin(a)*rad*.55,rad*.95,2.4*scale,rad*.95,rot+a)}
  }else{
   forestPart('twisted-trunk',TGm.tr,bM,x,y+10*scale,z,1.05*scale,9*scale,.8*scale,rot*.22,.12*Math.sin(rot),0);
   for(let b=0;b<6;b++){const a=rot+b*1.047,rad=(2.5+(b%3))*scale;branch('deadwood',x+Math.cos(a)*rad*.5,y+(11+b%2)*scale,z+Math.sin(a)*rad*.5,5.8*scale,-.65*Math.cos(a),0,-.65*Math.sin(a),.48*scale);if(b%2===0)forestPart('blood-leaves',TGm.leaf,LFs[1],x+Math.cos(a)*rad,y+(14+b%2)*scale,z+Math.sin(a)*rad,1.8*scale,1.3*scale,1.8*scale,rot+a)}
@@ -739,7 +738,7 @@ buildForestInstances();
    if(Math.min(pd(RIV1,x,z),pd(RIV2,x,z))<19||PON.some(p=>Math.hypot(x-p.x,z-p.z)<p.r+12))continue;
    if(Math.abs(gh(x+3,z)-y)>3||Math.abs(gh(x,z+3)-y)>3)continue;
    const species=kind===3?4+(rnd()<.48?0:1):kind===2?6+(rnd()<.5?0:1):kind===1?(rnd()<.55?4:0):Math.floor(rnd()*4);
-   const scale=.72+rnd()*1.05,rot=rnd()*Math.PI*2;
+   const scale=.68+rnd()*.5,rot=rnd()*Math.PI*2;
    const heights=[19,15,25,21,34,29,26,32],height=heights[species]*(.78+rnd()*.52)*scale;
    const trunkRadius=(species===4||species===5?.62:species===2?.68:1.0)*scale;
    trunkData.push({x,y:y+height*.5,z,sx:trunkRadius,sy:height,sz:trunkRadius,rot});
