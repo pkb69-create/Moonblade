@@ -2552,7 +2552,7 @@ const petals=new T3.Points(pg,new T3.PointsMaterial({color:'#ffc4da',size:.2,alp
 /* soft shadows */
 ren.shadowMap.enabled=true;ren.shadowMap.type=T3.PCFSoftShadowMap;ren.shadowMap.autoUpdate=false;
 sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-40,right:40,top:40,bottom:-40,far:140});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.0005;sun.shadow.normalBias=.05;scene.add(sun.target);
-const flag=()=>scene.traverse(o=>{if(o.isMesh&&o.material.isMeshLambertMaterial||o.isMesh&&o.material.isMeshStandardMaterial){o.receiveShadow=true;if(!o.material.transparent&&!o.material.vertexColors)o.castShadow=true}});flag();
+const shadowWorldPos=new THREE.Vector3();const flag=()=>scene.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&(o.material.isMeshLambertMaterial||o.material.isMeshStandardMaterial)){o.getWorldPosition(shadowWorldPos);const dx=shadowWorldPos.x-P.x,dy=shadowWorldPos.y-P.y,dz=shadowWorldPos.z-P.z,d2=dx*dx+dy*dy+dz*dz;o.receiveShadow=d2<200*200;if(!o.material.transparent&&!o.material.vertexColors)o.castShadow=d2<120*120}});flag();
 scene.children.forEach(o=>{if(o.isHemisphereLight)o.intensity=.6});sun.intensity=.6;
 /* refraction targets, water with caustics */
 const rt=new T3.WebGLRenderTarget(2,2),main=new T3.WebGLRenderTarget(2,2,{depthTexture:new T3.DepthTexture(2,2,T3.UnsignedIntType)}),res=new T3.Vector2(),U={t:{value:0},bg:{value:rt.texture},res:{value:res}};
@@ -2590,7 +2590,7 @@ ren.render=(s,c)=>{if(s!==scene)return draw(s,c);
  lights.forEach((l,i)=>{if(lamps[i]){l.position.copy(lamps[i]);l.intensity=.55+.08*Math.sin(t*7+i*3)}});
  koi.forEach(k=>{k.a+=k.v*.016;k.g.position.set(k.c.x+Math.cos(k.a)*k.r,k.c.y-.2,k.c.z+Math.sin(k.a)*k.r);k.g.rotation.y=(k.v>0?0:3.14)-k.a;k.tl.rotation.y=Math.sin(t*8+k.r)*.5});
  for(let i=0;i<N;i++){const j=i*3;pp[j]+=Math.sin(t+i)*.012+.008;pp[j+1]-=.02;if(pp[j+1]<0){pp[j+1]=12;pp[j]=R()*50-25}}petals.position.set(P.x,py,P.z);pg.attributes.position.needsUpdate=true;
- if(fr%8===0)ren.shadowMap.needsUpdate=true;
+ if(fr%12===0)ren.shadowMap.needsUpdate=true;
  water.forEach(w=>w.visible=false);ren.setRenderTarget(rt);draw(s,c);water.forEach(w=>w.visible=true);
  ren.setRenderTarget(on?main:null);draw(s,c);
  if(on){c.getWorldDirection(fw);sv.copy(dir).multiplyScalar(500).add(c.position).project(c);P2.s.value.set(sv.x*.5+.5,sv.y*.5+.5);P2.ray.value=Math.max(0,fw.dot(dir))*.065;ren.setRenderTarget(null);draw(qs,qc)}
@@ -2740,6 +2740,130 @@ setInterval(()=>{const c=$('cc');b.style.display=$('ov').style.display==='none'&
   }
   const ad=$('ad');if(ad){const oldText=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(ad),'textContent');}
   window.MOONBLADE_WORLD_SCALE=WORLD_SCALE;
+})();
+</script>
+
+
+<script>
+/* MOONBLADE PERFORMANCE PASS
+   Spatially streamed forest instances, distance-density LOD, adaptive resolution,
+   and player-proximity shadow budgets. Core gameplay systems remain untouched. */
+(()=>{
+ if(window.MOONBLADE_PERF_ACTIVE||typeof THREE==='undefined'||typeof scene==='undefined'||typeof P==='undefined'||typeof ren==='undefined'||typeof vegetationGroup==='undefined')return;
+ window.MOONBLADE_PERF_ACTIVE=true;
+ const CHUNK=420,NEAR=255,MID=720,UPDATE_MS=550;
+ const cells=[];
+ let sourceMeshes=0,sourceInstances=0,streamedInstances=0;
+ const sourceChildren=[...vegetationGroup.children];
+ const matrix=new THREE.Matrix4(),position=new THREE.Vector3(),quaternion=new THREE.Quaternion(),scale=new THREE.Vector3(),dummy=new THREE.Object3D();
+ const makeBatch=(src,items,cellX,cellZ,far)=>{
+   const batch=new THREE.InstancedMesh(src.geometry,src.material,items.length);
+   batch.name=(src.name||'Moonblade foliage')+(far?'_LOD_far':'_stream_near');
+   batch.frustumCulled=true;
+   for(let i=0;i<items.length;i++){
+     batch.setMatrixAt(i,items[i].matrix);
+     if(items[i].color)batch.setColorAt(i,items[i].color);
+   }
+   batch.instanceMatrix.needsUpdate=true;
+   if(batch.instanceColor)batch.instanceColor.needsUpdate=true;
+   batch.castShadow=!far;batch.receiveShadow=!far;
+   batch.computeBoundingSphere();
+   vegetationGroup.add(batch);
+   return batch;
+ };
+ for(const src of sourceChildren){
+   if(!src.isInstancedMesh||src.count<16)continue;
+   const buckets=new Map();
+   for(let i=0;i<src.count;i++){
+     src.getMatrixAt(i,matrix);
+     const e=matrix.elements,x=e[12],z=e[14],cx=Math.floor(x/CHUNK),cz=Math.floor(z/CHUNK),key=cx+','+cz;
+     let bucket=buckets.get(key);if(!bucket){bucket={x:cx,z:cz,items:[]};buckets.set(key,bucket)}
+     let tint=null;
+     if(src.instanceColor){src.getColorAt(i,position);tint=new THREE.Color(position.x,position.y,position.z)}
+     bucket.items.push({matrix:matrix.clone(),color:tint});
+   }
+   if(!buckets.size)continue;
+   sourceMeshes++;sourceInstances+=src.count;src.visible=false;vegetationGroup.remove(src);
+   for(const bucket of buckets.values()){
+     const items=bucket.items;
+     const full=makeBatch(src,items,bucket.x,bucket.z,false);
+     let far=full;
+     if(items.length>=12){
+       const sample=[],stride=Math.max(2,Math.round(items.length/Math.max(6,Math.floor(items.length*.42))));
+       for(let i=0;i<items.length;i+=stride)sample.push(items[i]);
+       if(sample.length&&sample.length<items.length)far=makeBatch(src,sample,bucket.x,bucket.z,true);
+     }
+     const cx=(bucket.x+.5)*CHUNK,cz=(bucket.z+.5)*CHUNK;
+     cells.push({x:cx,z:cz,full,far,hasFar:far!==full});
+     streamedInstances+=items.length;
+   }
+ }
+ // Small individual woodland accents are streamed as well; town and gameplay objects are untouched.
+ const foliageSingles=[];
+ for(const o of [...vegetationGroup.children]){
+   if(o.isMesh&&!o.isInstancedMesh){
+     const p=o.position;
+     foliageSingles.push({o,x:p.x,z:p.z});
+   }
+ }
+ // Large repeated batches outside the forest are already instanced; keep them from casting costly per-instance shadows.
+ scene.traverse(o=>{
+   if(o.isInstancedMesh&&!vegetationGroup.children.includes(o)&&o.count>1200){
+     o.castShadow=false;
+     if(o.count>2500)o.receiveShadow=false;
+   }
+ });
+ let lastUpdate=0,nearCount=0,midCount=0,hiddenCount=0;
+ function updateStreaming(now){
+   if(now-lastUpdate<UPDATE_MS)return;
+   lastUpdate=now;
+   const px=P.x,pz=P.z;
+   nearCount=midCount=hiddenCount=0;
+   for(const c of cells){
+     const dx=c.x-px,dz=c.z-pz,d2=dx*dx+dz*dz;
+     if(d2<NEAR*NEAR){
+       c.full.visible=true;c.full.castShadow=true;c.full.receiveShadow=true;
+       if(c.hasFar)c.far.visible=false;nearCount++;
+     }else if(d2<MID*MID){
+       c.full.visible=false;
+       if(c.hasFar){c.far.visible=true;c.far.castShadow=false;c.far.receiveShadow=false}
+       else c.full.visible=true;
+       midCount++;
+     }else{
+       c.full.visible=false;if(c.hasFar)c.far.visible=false;hiddenCount++;
+     }
+   }
+   for(const item of foliageSingles){
+     const dx=item.x-px,dz=item.z-pz;item.o.visible=dx*dx+dz*dz<MID*MID;
+   }
+   const st=window.MOONBLADE_PERF_STATS;
+   if(st){st.nearChunks=nearCount;st.midChunks=midCount;st.hiddenChunks=hiddenCount}
+ }
+ const basePixelRatio=Math.min(window.devicePixelRatio||1,1);
+ let pixelScale=1,slowFrames=0,fastFrames=0,lastFrame=performance.now();
+ function adaptiveResolution(now){
+   const dt=now-lastFrame;lastFrame=now;
+   if(dt>24){slowFrames++;fastFrames=0}else if(dt<17.5){fastFrames++;slowFrames=Math.max(0,slowFrames-1)}else{slowFrames=Math.max(0,slowFrames-1);fastFrames=0}
+   if(slowFrames>=100&&pixelScale>.82){
+     pixelScale=Math.max(.82,Math.round((pixelScale-.05)*100)/100);
+     ren.setPixelRatio(basePixelRatio*pixelScale);ren.setSize(innerWidth,innerHeight,false);
+     slowFrames=0;
+   }else if(fastFrames>=360&&pixelScale<1){
+     pixelScale=Math.min(1,Math.round((pixelScale+.025)*1000)/1000);
+     ren.setPixelRatio(basePixelRatio*pixelScale);ren.setSize(innerWidth,innerHeight,false);
+     fastFrames=0;
+   }
+   if(window.MOONBLADE_PERF_STATS)window.MOONBLADE_PERF_STATS.resolutionScale=pixelScale;
+   requestAnimationFrame(adaptiveResolution);
+ }
+ window.MOONBLADE_PERF_STATS={sourceInstancedMeshes:sourceMeshes,sourceInstances,streamedInstances,forestChunks:cells.length,nearChunks:0,midChunks:0,hiddenChunks:0,resolutionScale:pixelScale,chunkSize:CHUNK};
+ const previousRender=ren.render;
+ ren.render=function(renderScene,renderCamera){
+   if(renderScene===scene)updateStreaming(performance.now());
+   return previousRender.call(this,renderScene,renderCamera);
+ };
+ requestAnimationFrame(adaptiveResolution);
+ window.addEventListener('visibilitychange',()=>{if(document.hidden){slowFrames=0;fastFrames=0;lastFrame=performance.now()}});
 })();
 </script>
 
