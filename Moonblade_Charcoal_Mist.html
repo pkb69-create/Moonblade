@@ -276,9 +276,12 @@ const CH=[
 {n:'Mio',el:'Light',col:'#ffe066',hair:'#fff0a0',shirt:'#e8c040',pants:'#7a5a20',wp:'staff',ranged:true,atk:8,spd:6.5,sk:'Blessing',bu:'Divine Radiance',d:'Healer. Heals and revives.'}];
 const party=CH.map(()=>({hp:100,max:100}));
 const ren=new THREE.WebGLRenderer({antialias:false,powerPreference:'low-power'});ren.setPixelRatio(Math.min(devicePixelRatio||1,1.0));ren.setSize(innerWidth,innerHeight);document.body.prepend(ren.domElement);
-const scene=new THREE.Scene();scene.background=new THREE.Color('#343a40');scene.fog=new THREE.Fog('#555b60',70,390);
+const scene=new THREE.Scene();scene.background=new THREE.Color('#8eb9d6');scene.fog=new THREE.Fog('#9bb9ca',70,390);
 const cam=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,700);
-scene.add(new THREE.HemisphereLight('#cbd2d8','#20262c',.72));const sun=new THREE.DirectionalLight('#c8d0d8',.58);sun.position.set(20,40,10);scene.add(sun);
+const hemi=new THREE.HemisphereLight('#d9efff','#59604a',.9);scene.add(hemi);
+const sun=new THREE.DirectionalLight('#fff0cf',1.05);sun.position.set(20,40,10);scene.add(sun);
+const moonLight=new THREE.DirectionalLight('#a9c7ef',0);moonLight.position.set(-20,35,-15);scene.add(moonLight);
+let dayCycle=0;
 const M=c=>new THREE.MeshLambertMaterial({color:c});
 function mesh(g,c,x,y,z,p){const m=new THREE.Mesh(g,typeof c==='string'?M(c):c);m.position.set(x,y,z);(p||scene).add(m);return m}
 const groundM=M('#62686a'),leafM=M('#69766f');
@@ -460,14 +463,21 @@ function tree(x,z,k){const y=gh(x,z),q=nz2(x*.6,z*.6);
    forestPart('deciduous-branches',TGm.tr,tM,x-1.25,y+5,z+.1,.72,1.55,.72,-.42);
    forestPart('deciduous-branches',TGm.tr,tM,x+1.2,y+5,z-.2,.72,1.55,.72,.38);
  }else if(k===1){
-   forestPart('fir-trunk',TGm.tr,tM,x,y+3.2,z,1.9,2.7,1.9);
-   forestPart('fir-low',TGm.cn,pM,x,y+5.3,z,2.2,2.05,2.2);
-   forestPart('fir-mid',TGm.cn,sM,x,y+8,z,1.55,1.85,1.55);
-   forestPart('fir-top',TGm.cn,pM,x,y+10,z,1,1.45,1);
+   forestPart('fir-trunk',TGm.tr,tM,x,y+8.2,z,2.1,7.2,2.1);
+   // Layered, irregular leaf clusters replace the obvious stacked cone silhouette.
+   for(let c=0;c<5;c++){
+     const a=q*2.4+c*2.399,rad=(c%2?2.6:1.5),yy=11+c*3.5;
+     forestPart('fir-leaves-'+(c%3),TGm.sp,LFs[(c+Math.abs(Math.floor(q*9)))%3],
+       x+Math.cos(a)*rad,y+yy,z+Math.sin(a)*rad,2.7+(c%2)*.55,2.5,2.65);
+   }
+   forestPart('fir-crown',TGm.sp,pM,x,y+27,z,2.2,3.1,2.2);
  }else{
-   forestPart('dark-trunk',TGm.tr,bM,x,y+3.4,z,2.3,2.9,2.3);
-   forestPart('dark-canopy-low',TGm.cn,dM,x,y+8,z,1.8,2.25,1.8);
-   forestPart('dark-canopy-top',TGm.cn,dM,x,y+10.3,z,1.15,1.55,1.15);
+   forestPart('dark-trunk',TGm.tr,bM,x,y+8,z,2.25,6.8,2.25);
+   for(let c=0;c<6;c++){
+     const a=q*1.7+c*2.399,rad=1.4+(c%3)*.9,yy=12+c*2.8;
+     forestPart('dark-leaves-'+(c%3),TGm.sp,dM,x+Math.cos(a)*rad,y+yy,z+Math.sin(a)*rad,2.8,2.5,2.8);
+   }
+   forestPart('dark-crown',TGm.sp,dM,x,y+28,z,2.5,3.2,2.5);
  }
  SOL.push({x,z,r:1.45,kind:'tree'});
 }
@@ -503,20 +513,24 @@ regionGrove(250,-480,310,2,210,235,717);regionGrove(860,270,260,0,205,220,718);
  const roadPaths=[ROAD1,ROAD2,ROAD3,ROAD4,ROAD5,ROAD6,ROAD7,ROAD8,ROAD9,ROAD10,ROAD11,ROAD12,ROAD13,ROAD14,ROAD15,ROAD16,ROAD17,ROAD18,ROAD19,ROAD20,ROAD21,ROAD22,ROAD23];
  const settlementCentres=[[0,0],[42,34],[1050,0],[-420,520],[-850,-300],[-560,-520],[360,40],[-900,900],[500,180]];
  const nearTown=(x,z)=>settlementCentres.some(([tx,tz])=>Math.hypot(x-tx,z-tz)<62);
+ let pathSeed=52917;const pathRnd=()=>{pathSeed=(pathSeed*1664525+1013904223)>>>0;return pathSeed/4294967296};
  for(let ri=0;ri<roadPaths.length;ri++){
    const path=roadPaths[ri];
+   // Sample irregular positions along each route instead of planting matching pairs.
    for(let i=1;i<path.length-1;i++){
      const a=path[i-1],b=path[i+1],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)||1;
      const nx=-dz/len,nz=dx/len;
-     for(const side of [-1,1])for(const off of [18,25]){
-       const x=path[i][0]+nx*off*side,z=path[i][1]+nz*off*side,h=gh(x,z);
-       if(h<WL+.5||h>55||nearTown(x,z))continue;
-       if(roadPaths.some(r=>pd(r,x,z)<14)||pd(FOOT,x,z)<12)continue;
-       if(Math.min(pd(RIV1,x,z),pd(RIV2,x,z))<12||PON.some(p=>Math.hypot(x-p.x,z-p.z)<p.r+8))continue;
-       if(Math.abs(gh(x+2,z)-h)>2.2||Math.abs(gh(x,z+2)-h)>2.2)continue;
-       if(SOL.some(o=>Math.hypot(x-o.x,z-o.z)<(o.r||1)+4))continue;
-       tree(x,z,ri%3===0?1:ri%3===1?0:2);
-     }
+     if(pathRnd()<.22)continue;
+     const side=pathRnd()<.5?-1:1,off=17+pathRnd()*24;
+     const along=(pathRnd()-.5)*Math.min(18,len*.45);
+     const x=path[i][0]+nx*off*side+(dx/len)*along;
+     const z=path[i][1]+nz*off*side+(dz/len)*along,h=gh(x,z);
+     if(h<WL+.5||h>55||nearTown(x,z))continue;
+     if(roadPaths.some(r=>pd(r,x,z)<14)||pd(FOOT,x,z)<12)continue;
+     if(Math.min(pd(RIV1,x,z),pd(RIV2,x,z))<12||PON.some(p=>Math.hypot(x-p.x,z-p.z)<p.r+8))continue;
+     if(Math.abs(gh(x+2,z)-h)>2.2||Math.abs(gh(x,z+2)-h)>2.2)continue;
+     if(SOL.some(o=>Math.hypot(x-o.x,z-o.z)<(o.r||1)+4))continue;
+     tree(x,z,ri%3===0?1:ri%3===1?0:2);
    }
  }
 }
@@ -579,9 +593,9 @@ buildForestInstances();
   let st=seed>>>0;const rnd=()=>{st=(st*1664525+1013904223)>>>0;return st/4294967296};
   const nodes=[{p:v(0,0,0),parent:-1,depth:0}];
   const attractors=[];
-  for(let i=0;i<58;i++){const a=rnd()*Math.PI*2,r=Math.sqrt(rnd())*7.8;attractors.push(v(Math.cos(a)*r,7+rnd()*10,Math.sin(a)*r))}
-  const step=1.45,kill=1.65,influence=8.5;
-  for(let it=0;it<17&&attractors.length;it++){
+  for(let i=0;i<76;i++){const a=rnd()*Math.PI*2,r=Math.sqrt(rnd())*10.5;attractors.push(v(Math.cos(a)*r,13+rnd()*12,Math.sin(a)*r))}
+  const step=1.55,kill=1.8,influence=10;
+  for(let it=0;it<22&&attractors.length;it++){
    const sums=nodes.map(()=>v(0,0,0)),counts=nodes.map(()=>0),remain=[];
    for(const a of attractors){
     let best=-1,bd=influence*influence;
@@ -611,8 +625,8 @@ buildForestInstances();
   }
   // Layered crown clusters sit at the branch tips, not as one smooth ball.
   for(let i=0;i<12;i++){
-   const a=rnd()*Math.PI*2,r=2+rnd()*5,yy=10+rnd()*8;
-   crownData.push({x:x+Math.cos(a)*r*scale,y:gh(x,z)+yy*scale,z:z+Math.sin(a)*r*scale,s:(2.5+rnd()*2.5)*scale});
+   const a=rnd()*Math.PI*2,r=3+rnd()*7,yy=17+rnd()*9;
+   crownData.push({x:x+Math.cos(a)*r*scale,y:gh(x,z)+yy*scale,z:z+Math.sin(a)*r*scale,s:(3.2+rnd()*3.1)*scale});
   }
  }
  const rainforestZones=[[-620,120,250,270], [0,820,250,230], [650,-560,275,290]];
@@ -726,7 +740,7 @@ CV.forEach((c,ci)=>{
  const pl=new THREE.PointLight(gl,1.3,34);pl.position.set(c.x,5,c.z);scene.add(pl);
 });
 for(let i=0;i<6;i++){const a=i/6*6.283,x=ZN[1].x+Math.cos(a)*20,z=ZN[1].z+Math.sin(a)*20;mesh(new THREE.ConeGeometry(1.4,6,5),'#bfe8ff',x,3,z);SOL.push({x,z,r:1.4})}
-const moon=mesh(new THREE.SphereGeometry(14,20,14),new THREE.MeshBasicMaterial({color:'#ff5a5a',fog:false}),-70,50,-120);
+const moon=mesh(new THREE.SphereGeometry(14,20,14),new THREE.MeshBasicMaterial({color:'#e4edff',fog:false}),-70,50,-120);
 // ---- blocky rig ----
 function rig0(o){
  const g=new THREE.Group(),U=g.userData,B=(w,h,d,c,x,y,z,p)=>mesh(new THREE.BoxGeometry(w,h,d),c,x,y,z,p||g);
@@ -1979,10 +1993,23 @@ function loop(now){
  cam.lookAt(P.x,ty,P.z);
  cam.fov=cameraSettings.fov;cam.updateProjectionMatrix();
  sun.position.set(P.x+20,40,P.z+10);
+ dayCycle=(dayCycle+dt/720)%1;
+ const daylight=Math.max(0,Math.sin(dayCycle*Math.PI*2-Math.PI/2)*.5+.5);
+ const night=1-daylight;
+ sun.intensity=.12+daylight*1.08;
+ moonLight.intensity=.04+night*.62;
+ hemi.intensity=.22+daylight*.72+night*.12;
+ sun.color.setRGB(1,.82+.16*daylight,.66+.28*daylight);
+ moonLight.position.set(P.x-35,28,P.z-50);
+ moon.visible=night>.12;
+ moon.position.set(P.x-70,55,P.z-120);
+ scene.background.setRGB(.025+daylight*.48,.045+daylight*.62,.09+daylight*.72);
+ scene.fog.color.copy(scene.background);
+
  if(now-uiT>200){uiT=now;ui()}
  for(const p of parts){p.life-=dt;p.m.position.x+=p.vx*dt;p.m.position.y+=p.vy*dt;p.m.position.z+=p.vz*dt;const u=Math.max(0,p.life/p.max);p.m.material.opacity=.9*u;if(p.gr)p.m.scale.addScalar(p.gr*dt);else if(!p.flat)p.m.scale.setScalar(p.sc*(.4+.6*u));if(p.spin)p.m.rotation.z+=dt*9;if(p.life<=0)scene.remove(p.m)}
  parts=parts.filter(p=>p.life>0);if(parts.length>500){parts.slice(0,parts.length-500).forEach(p=>scene.remove(p.m));parts=parts.slice(-500)}
- {let zi=0,bd=1e9;ZN.forEach((z,i)=>{const d=Math.hypot(P.x-z.x,P.z-z.z);if(d<bd){bd=d;zi=i}});if(bd>85)zi=0;tmpE.set(ENV[zi]);scene.background.lerp(tmpE,.03);scene.fog.color.copy(scene.background);moon.visible=zi<2;moon.position.set(P.x-70,50,P.z-120);wfT.offset.y-=dt*1.6;waterM.opacity=.72+.06*Math.sin(T*2);RIFTG.forEach(g=>g.rotation.z=T*.6);$('nrgf').style.width=(S.nrg/S.nrgMax*100)+'%'}
+ {wfT.offset.y-=dt*1.6;waterM.opacity=.72+.06*Math.sin(T*2);RIFTG.forEach(g=>g.rotation.z=T*.6);$('nrgf').style.width=(S.nrg/S.nrgMax*100)+'%'}
  if(!over&&!S.talk){if(S.stage===3&&Math.hypot(P.x-ZN[11].x,P.z-ZN[11].z)<28)arrive(4);if(S.stage===10&&Math.hypot(P.x-ZN[4].x,P.z-ZN[4].z)<28){S.stage=11;S.kills=0;say([['Corps Kakushi','The Mugen Train has been attacked. Search the station and surrounding carriages, then clear the demons before more passengers are taken.'],['Narrator','The train line disappears into the forest. Keep the station clear and protect anyone still aboard.']],()=>{spawnTrial(10);banner('Mugen Train: Protect the Passengers');ui()})}if(S.stage===12&&Math.hypot(P.x-RL[S.ch%10].x,P.z-RL[S.ch%10].z)<30)riftBoss();if(S.stage===6&&Math.hypot(P.x-ZN[3].x,P.z-ZN[3].z)<28)arrive(7)}
  {const tg=!over&&!S.talk&&S.stage>=0?tgt():null,ar=$('arrow');if(tg){const dx=tg.x-P.x,dz=tg.z-P.z,d=Math.hypot(dx,dz);ar.style.display=d>8?'block':'none';$('ar').style.transform='rotate('+Math.atan2(dx*Math.cos(yaw)-dz*Math.sin(yaw),-dx*Math.sin(yaw)-dz*Math.cos(yaw))+'rad)';$('ad').textContent=Math.round(d)+' m';beam.visible=d>8;beam.position.set(tg.x,gh(tg.x,tg.z)+20,tg.z)}else{ar.style.display='none';beam.visible=false}}
  ren.render(scene,cam);
