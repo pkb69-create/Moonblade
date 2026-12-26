@@ -559,6 +559,17 @@ buildForestInstances();
  const leafRough=new THREE.CanvasTexture(leafCanvas);
  const barkPBR=new THREE.MeshStandardMaterial({map:barkTex,bumpMap:barkBump,bumpScale:.18,roughness:.88,metalness:0});
  const leafPBR=new THREE.MeshStandardMaterial({map:leafTex,roughnessMap:leafRough,roughness:.94,metalness:0});
+ const barkDarkPBR=new THREE.MeshStandardMaterial({map:barkTex,bumpMap:barkBump,bumpScale:.2,color:'#49352b',roughness:.92,metalness:0});
+ const foliagePBR=[
+  new THREE.MeshStandardMaterial({map:leafTex,roughnessMap:leafRough,color:'#477e45',roughness:.96}),
+  new THREE.MeshStandardMaterial({map:leafTex,roughnessMap:leafRough,color:'#315f39',roughness:.97}),
+  new THREE.MeshStandardMaterial({map:leafTex,roughnessMap:leafRough,color:'#6c8b4b',roughness:.95}),
+  new THREE.MeshStandardMaterial({map:leafTex,roughnessMap:leafRough,color:'#3f735d',roughness:.96})
+ ];
+ // Retrofit the previously generated forest batches as well, so all instanced trunks
+ // and foliage share the same physically based bark/leaf surface treatment.
+ const pbrSwap=new Map([[tM,barkPBR],[bM,barkDarkPBR],[pM,foliagePBR[1]],[sM,foliagePBR[3]],[dM,foliagePBR[0]],[LFs[0],foliagePBR[2]],[LFs[1],foliagePBR[0]],[LFs[2],foliagePBR[1]]]);
+ vegetationGroup.traverse(o=>{if(o.isInstancedMesh&&pbrSwap.has(o.material))o.material=pbrSwap.get(o.material)});
  const branchGeo=new THREE.CylinderGeometry(.72,.9,1,7,1);
  const crownGeo=new THREE.IcosahedronGeometry(1,1);
  const branchData=[],crownData=[];
