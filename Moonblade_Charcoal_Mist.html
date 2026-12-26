@@ -680,7 +680,7 @@ buildForestInstances();
      if(Math.min(pd(RIV1,x,z),pd(RIV2,x,z))<19||PON.some(p=>Math.hypot(x-p.x,z-p.z)<p.r+12))continue;
      if(Math.abs(gh(x+3,z)-y)>3||Math.abs(gh(x,z+3)-y)>3)continue;
      const yaw=rnd()*Math.PI*2,g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=yaw;scene.add(g);
-     const scale=1.02+rnd()*.52;
+     const scale=.95+rnd()*.25;
      mesh(trunkGeo,trunkMat,0,12*scale,0,g).scale.set(scale,scale,scale);
      // Leaf clusters keep a loose cone outline without a single obvious geometric cone.
      const count=kind===3?26:20;
@@ -688,7 +688,7 @@ buildForestInstances();
        const t=li/(count-1),a=rnd()*Math.PI*2;
        const radius=(kind===3?7.2:5.4)*(1-t*.78)+rnd()*1.7;
        const lx=Math.cos(a)*radius,lz=Math.sin(a)*radius;
-       const ly=(kind===3?13:17)+t*(kind===3?20:15)+rnd()*2.4;
+       const ly=(kind===3?12:14)+t*(kind===3?10:10)+rnd()*2.0;
        const wx=x+Math.cos(yaw)*lx+Math.sin(yaw)*lz,wz=z-Math.sin(yaw)*lx+Math.cos(yaw)*lz;
        const size=(kind===3?1.9:2.25)+rnd()*(kind===3?1.5:1.9);
        const palette=kind===3?3:(rnd()<.34?0:rnd()<.5?1:2);
@@ -742,7 +742,7 @@ for(let i=0;i<6;i++){const a=i/6*6.283,x=ZN[1].x+Math.cos(a)*20,z=ZN[1].z+Math.s
 const moon=mesh(new THREE.SphereGeometry(14,24,18),new THREE.MeshBasicMaterial({color:'#e6edff',fog:false}),-70,50,-120);
 moon.visible=false;
 const mbSunOrb=mesh(new THREE.SphereGeometry(5.5,18,14),new THREE.MeshBasicMaterial({color:'#ffe7b0',fog:false}),0,0,0);mbSunOrb.visible=false;
-const mbMoonLight=new THREE.DirectionalLight('#a9c8ff',0);mbMoonLight.position.set(-60,90,-70);scene.add(mbMoonLight);
+const mbMoonLight=new THREE.DirectionalLight('#a9c8ff',0);mbMoonLight.position.set(-60,90,-70);scene.add(mbMoonLight,mbMoonLight.target);
 const mbNightLamps=[];let mbLampScanDone=false;
 // ---- blocky rig ----
 function rig0(o){
