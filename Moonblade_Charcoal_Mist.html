@@ -518,21 +518,21 @@ function tree(x,z,k){
  const leaf=(id)=>LFs[id%LFs.length],branch=(id,bx,by,bz,len,rx,ry,rz,thick=.7)=>forestPart('branch-'+id,TGm.br,tM,bx,by,bz,thick,len/2.4,thick,rz,rx,ry);
  if(family===0||family===3||family===7){
   const mat=family===0?LFs[2]:family===3?LFs[1]:dM,geo=family===3?TGm.oak:TGm.sp;
-  forestPart('broad-trunk',TGm.tr,tM,x,y+7*scale,z,1.25*scale,6.1*scale,1.25*scale,rot*.08);
+  forestPart('broad-trunk',TGm.tr,tM,x,y+7*scale,z,1.25*scale,6.1*scale,1.25*scale,0);
   for(let b=0;b<5;b++){const a=rot+b*1.257,rad=(3.2+(b%2)*1.5)*scale,yy=(7.5+(b%3)*1.8)*scale;branch('broad',x+Math.cos(a)*rad*.48,y+yy,z+Math.sin(a)*rad*.48,5.2*scale,Math.cos(a)*-.72,.0,Math.sin(a)*.72,.62*scale);forestPart('broad-crown-'+family,geo,mat,x+Math.cos(a)*rad,y+(12+(b%2)*1.4)*scale,z+Math.sin(a)*rad,(3.8+(b%2))*scale,2.8*scale,(3.5+(b%3)*.4)*scale,rot+a*.1)}
   forestPart('broad-crown-'+family,geo,mat,x,y+15*scale,z,4.6*scale,3.5*scale,4.5*scale,rot);
  }else if(family===1){
-  forestPart('sakura-trunk',TGm.tr,tM,x,y+7*scale,z,.8*scale,6.4*scale,.8*scale,rot*.12);
+  forestPart('sakura-trunk',TGm.tr,tM,x,y+7*scale,z,.8*scale,6.4*scale,.8*scale,0);
   for(let b=0;b<6;b++){const a=rot+b*1.047,rad=(3.8+(b%2))*scale;branch('sakura',x+Math.cos(a)*rad*.5,y+(8+b%2)*scale,z+Math.sin(a)*rad*.5,6.2*scale,-.45*Math.cos(a),0,-.45*Math.sin(a),.42*scale);forestPart('sakura-blossom',TGm.oak,LFs[0],x+Math.cos(a)*rad,y+(11+(b%3))*scale,z+Math.sin(a)*rad,2.7*scale,1.7*scale,2.7*scale,rot+a)}
  }else if(family===2){
-  forestPart('willow-trunk',TGm.tr,tM,x,y+9*scale,z,.78*scale,8.2*scale,.78*scale,rot*.1);
+  forestPart('willow-trunk',TGm.tr,tM,x,y+9*scale,z,.78*scale,8.2*scale,.78*scale,0);
   for(let b=0;b<7;b++){const a=rot+b*.897,rad=(3.4+(b%3)*.65)*scale,drop=(2.8+(b%3))*scale;branch('willow',x+Math.cos(a)*rad*.5,y+(12-drop*.35),z+Math.sin(a)*rad*.5,7*scale,.65*Math.cos(a),0,.65*Math.sin(a),.32*scale);forestPart('willow-leaves',TGm.sp,LFs[2],x+Math.cos(a)*rad,y+(12-drop)*scale,z+Math.sin(a)*rad,1.15*scale,2.8*scale,1.15*scale,rot+a)}
  }else if(family===4||family===5){
-  forestPart('conifer-trunk',TGm.tr,bM,x,y+13*scale,z,.72*scale,12*scale,.72*scale,rot*.08);
+  forestPart('conifer-trunk',TGm.tr,bM,x,y+13*scale,z,.72*scale,12*scale,.72*scale,0);
   const tiers=family===4?6:8;
   for(let b=0;b<tiers;b++){const a=rot+b*2.399,rad=(family===4?2.8:2.2)*(1-b/tiers*.55)*scale,yy=(7+b*(family===4?3.3:2.7))*scale;branch('conifer',x+Math.cos(a)*rad*.32,y+yy,z+Math.sin(a)*rad*.32,rad*2.6,.4*Math.cos(a),0,.4*Math.sin(a),.34*scale);forestPart('conifer-leaves-'+family,TGm.leaf, family===4?LFs[2]:LFs[1],x+Math.cos(a)*rad*.55,y+yy+1.1*scale,z+Math.sin(a)*rad*.55,rad*.95,2.4*scale,rad*.95,rot+a)}
  }else{
-  forestPart('twisted-trunk',TGm.tr,bM,x,y+10*scale,z,1.05*scale,9*scale,.8*scale,rot*.22,.12*Math.sin(rot),0);
+  forestPart('twisted-trunk',TGm.tr,bM,x,y+10*scale,z,1.05*scale,9*scale,.8*scale,0,0,0);
   for(let b=0;b<6;b++){const a=rot+b*1.047,rad=(2.5+(b%3))*scale;branch('deadwood',x+Math.cos(a)*rad*.5,y+(11+b%2)*scale,z+Math.sin(a)*rad*.5,5.8*scale,-.65*Math.cos(a),0,-.65*Math.sin(a),.48*scale);if(b%2===0)forestPart('blood-leaves',TGm.leaf,LFs[1],x+Math.cos(a)*rad,y+(14+b%2)*scale,z+Math.sin(a)*rad,1.8*scale,1.3*scale,1.8*scale,rot+a)}
  }
  SOL.push({x,z,r:1.25*scale,kind:'tree'});
@@ -2719,7 +2719,7 @@ box.style.cssText='position:fixed;left:10px;top:50%;transform:translateY(-50%);z
 const num=(k,label,v,step)=>`<label style="display:flex;justify-content:space-between;margin:6px 0">${label}<input data-k="${k}" type="number" min="${step}" step="${step}" value="${v}" style="width:70px"></label>`;
 const chk=(k,label)=>`<label style="display:block;margin:6px 0"><input data-k="${k}" type="checkbox"> ${label}</label>`;
 box.innerHTML='<b>Admin test panel</b>'+num('hp','Health',100,10)+num('str','Strength ×',1,.5)+num('spd','Speed ×',1,.25)+chk('god','No damage')+chk('energy','Infinite energy')+chk('cd','No cooldowns')+
-'<button data-a="unlock">Unlock all moves</button> <button data-a="go">Go to objective</button> <button data-a="skip">Skip stage</button>';
+'<button data-a="unlock">Unlock all moves</button> <button data-a="go">Go to objective</button> <button data-a="cave" style="display:block;width:100%;margin-top:7px;padding:7px;background:#263d32;color:#d9f3d1;border:1px solid #8abf79;border-radius:5px;cursor:pointer">Teleport to Great Maw Cave</button> <button data-a="skip">Skip stage</button>';
 const btn=document.createElement('button');btn.textContent='Admin';btn.style.cssText='position:fixed;left:10px;bottom:10px;z-index:9999;opacity:.7';
 document.body.append(box,btn);
 const toggle=()=>box.style.display=box.style.display==='none'?'block':'none';btn.onclick=()=>{toggle();btn.blur()};
@@ -2733,6 +2733,7 @@ box.addEventListener('click',e=>{const a=e.target.dataset.a;if(!a)return;e.targe
  if(a==='unlock')S.unl=7;
  if(S.stage<0||S.talk||over)return;
  if(a==='go'){const t=tgt();if(t){P.x=t.x;P.z=t.z+4;P.y=gh(P.x,P.z)}}
+ if(a==='cave'){P.x=1020;P.z=930;P.y=gh(P.x,P.z)+.05;P.vx=P.vz=P.vy=0;P.face=0;yaw=Math.PI;S.dash=0;S.roll=0;S.inv=2;return}
  if(a==='skip')adv()});
 setInterval(()=>{if(A.energy)S.nrg=S.nrgMax;if(A.cd){S.skCD=0;S.rollCD=0;CDT.forEach(c=>c.fill(0))}if(A.hp)party.forEach(p=>{p.max=A.hp;p.hp=Math.min(p.hp,A.hp)})},100);
 })();
