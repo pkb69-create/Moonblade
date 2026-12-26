@@ -2779,7 +2779,7 @@ setInterval(()=>{const c=$('cc');b.style.display=$('ov').style.display==='none'&
      const e=matrix.elements,x=e[12],z=e[14],cx=Math.floor(x/CHUNK),cz=Math.floor(z/CHUNK),key=cx+','+cz;
      let bucket=buckets.get(key);if(!bucket){bucket={x:cx,z:cz,items:[]};buckets.set(key,bucket)}
      let tint=null;
-     if(src.instanceColor){src.getColorAt(i,position);tint=new THREE.Color(position.x,position.y,position.z)}
+     if(src.instanceColor){const tintColor=new THREE.Color();src.getColorAt(i,tintColor);tint=tintColor.clone()}
      bucket.items.push({matrix:matrix.clone(),color:tint});
    }
    if(!buckets.size)continue;
