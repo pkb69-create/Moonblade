@@ -2124,6 +2124,49 @@ const box=(g,m,w,h,d,x,y,z)=>mesh(new T3.BoxGeometry(w,h,d),m,x,y,z,g);
  makeHouse(-12,-7,9,9,2,1); makeHouse(12,-2,8.5,8.5,2,0);
  makeHouse(-10,15,8.5,9,2,0); makeHouse(12,19,9,9,2,1);
  makeHouse(-13,36,8.8,9,2,1); makeHouse(13,39,8.5,9,2,0);
+
+ // Expanded residential lanes: a second row of varied machiya homes behind the main street.
+ // Keep the central road open while making the settlement feel like a connected town.
+ const outerHomes=[
+   [-24,-32,7.6,8.2,2,0],[24,-31,8.1,8.8,2,1],
+   [-25,-13,8.4,8.5,2,1],[25,-12,7.4,8.1,1,0],
+   [-24,7,7.8,8.7,2,0],[24,9,8.5,8.6,2,1],
+   [-25,28,8.2,8.8,2,1],[25,29,7.7,8.4,1,0],
+   [-36,-23,7.1,7.8,1,0],[36,-20,7.3,8.1,1,1],
+   [-36,17,7.6,8.2,1,1],[36,20,7.2,8.0,1,0]
+ ];
+ outerHomes.forEach(([x,z,w,d,levels,variant])=>makeHouse(x,z,w,d,levels,variant));
+
+ // Short stone alleys connect the inner homes to the new outer residential row.
+ for(const side of [-1,1]){
+   for(const zi of [-29,-10,10,30]){
+     const x=side*18.4,y=gh(x,zi);
+     addBox(townRoot,roadMat,1.8,.1,7.2,x,y+.08,zi);
+     addBox(townRoot,stone,.22,.18,7.2,x-side*.98,y+.12,zi);
+     addBox(townRoot,stone,.22,.18,7.2,x+side*.98,y+.12,zi);
+   }
+ }
+
+ // Two compact market stalls give the main street a lived-in shopping area.
+ const stallCloth=M('#9b3d36'),stallCream=M('#e7d5b4');
+ for(const [sx,sz] of [[-18.2,-2],[18.2,18]]){
+   const sy=gh(sx,sz);
+   addBox(townRoot,woodDark,4.2,.22,2.6,sx,sy+2.35,sz);
+   addBox(townRoot,stallCloth,4.35,.18,2.75,sx,sy+2.5,sz);
+   addBox(townRoot,stallCream,4.35,.12,.55,sx,sy+2.18,sz+1.18);
+   for(const dx of [-1.8,1.8]){
+     addBox(townRoot,woodDark,.16,2.25,.16,sx+dx,sy+1.12,sz-.95);
+     addBox(townRoot,woodDark,.16,2.25,.16,sx+dx,sy+1.12,sz+.95);
+   }
+   addBox(townRoot,woodMid,3.65,.85,.12,sx,sy+.72,sz+1.03);
+   // Market crates and baskets beside the counter.
+   for(let k=0;k<3;k++){
+     const crate=new T3.Mesh(new T3.BoxGeometry(.62,.55,.62),M(k===1?'#8c5736':'#a87545'));
+     crate.position.set(sx-1.35+k*.68,sy+.32,sz+1.55);crate.castShadow=true;townRoot.add(crate);
+   }
+   const sign=new T3.Mesh(new T3.BoxGeometry(1.5,.82,.12),woodDark);
+   sign.position.set(sx,sy+3.05,sz+1.12);sign.castShadow=true;townRoot.add(sign);
+ }
  // Side paths, stone retaining walls, planters and glowing street lanterns.
  for(let side of [-1,1]){
    for(let zi=-36;zi<=43;zi+=8){
