@@ -469,7 +469,7 @@ function tree(x,z,k){const y=gh(x,z),q=nz2(x*.6,z*.6);
    forestPart('dark-canopy-low',TGm.cn,dM,x,y+8,z,1.8,2.25,1.8);
    forestPart('dark-canopy-top',TGm.cn,dM,x,y+10.3,z,1.15,1.55,1.15);
  }
- SOL.push({x,z,r:2.7});
+ SOL.push({x,z,r:1.45,kind:'tree'});
 }
 function buildForestInstances(){
  const dummy=new THREE.Object3D();
@@ -542,7 +542,111 @@ function mountainCave(x,z,face,width=8,height=11){
 }
 buildForestInstances();
 
+// AMAZON-SCALE RAINFOREST UPGRADE
+// Procedural space-colonization branching, PBR bark/leaf surfaces and instanced geometry.
+{
+ const barkCanvas=document.createElement('canvas');barkCanvas.width=256;barkCanvas.height=256;
+ const bx=barkCanvas.getContext('2d');bx.fillStyle='#76503a';bx.fillRect(0,0,256,256);
+ let bs=721;const brnd=()=>{bs=(bs*1664525+1013904223)>>>0;return bs/4294967296};
+ for(let i=0;i<1150;i++){const x=brnd()*256,y=brnd()*256,w=.5+brnd()*3.5;bx.strokeStyle=brnd()>.5?'rgba(34,19,12,.24)':'rgba(225,174,119,.13)';bx.lineWidth=w;bx.beginPath();bx.moveTo(x,y);bx.bezierCurveTo(x-7,y+35,x+8,y+75,x+(brnd()-.5)*12, y+150);bx.stroke()}
+ for(let i=0;i<90;i++){const x=brnd()*256,y=brnd()*256;bx.fillStyle='rgba(32,22,15,.22)';bx.beginPath();bx.ellipse(x,y,2+brnd()*7,1+brnd()*3,brnd()*3,0,Math.PI*2);bx.fill()}
+ const barkTex=new THREE.CanvasTexture(barkCanvas);barkTex.wrapS=barkTex.wrapT=THREE.RepeatWrapping;barkTex.repeat.set(1.5,2.5);barkTex.colorSpace=THREE.SRGBColorSpace;
+ const barkBump=new THREE.CanvasTexture(barkCanvas);barkBump.wrapS=barkBump.wrapT=THREE.RepeatWrapping;barkBump.repeat.copy(barkTex.repeat);
+ const leafCanvas=document.createElement('canvas');leafCanvas.width=128;leafCanvas.height=128;const lx=leafCanvas.getContext('2d');
+ lx.fillStyle='#426d3e';lx.fillRect(0,0,128,128);
+ for(let i=0;i<1400;i++){const x=brnd()*128,y=brnd()*128;lx.fillStyle=brnd()>.5?'rgba(12,45,20,.22)':'rgba(177,205,105,.2)';lx.fillRect(x,y,1+brnd()*4,1+brnd()*3)}
+ const leafTex=new THREE.CanvasTexture(leafCanvas);leafTex.colorSpace=THREE.SRGBColorSpace;
+ const leafRough=new THREE.CanvasTexture(leafCanvas);
+ const barkPBR=new THREE.MeshStandardMaterial({map:barkTex,bumpMap:barkBump,bumpScale:.18,roughness:.88,metalness:0});
+ const leafPBR=new THREE.MeshStandardMaterial({map:leafTex,roughnessMap:leafRough,roughness:.94,metalness:0});
+ const branchGeo=new THREE.CylinderGeometry(.72,.9,1,7,1);
+ const crownGeo=new THREE.IcosahedronGeometry(1,1);
+ const branchData=[],crownData=[];
+ const v=(x,y,z)=>new THREE.Vector3(x,y,z);
+ // Space-colonization tree skeleton: attractors guide each branch outward and upward.
+ function colonizeTree(x,z,scale,seed){
+  let st=seed>>>0;const rnd=()=>{st=(st*1664525+1013904223)>>>0;return st/4294967296};
+  const nodes=[{p:v(0,0,0),parent:-1,depth:0}];
+  const attractors=[];
+  for(let i=0;i<58;i++){const a=rnd()*Math.PI*2,r=Math.sqrt(rnd())*7.8;attractors.push(v(Math.cos(a)*r,7+rnd()*10,Math.sin(a)*r))}
+  const step=1.45,kill=1.65,influence=8.5;
+  for(let it=0;it<17&&attractors.length;it++){
+   const sums=nodes.map(()=>v(0,0,0)),counts=nodes.map(()=>0),remain=[];
+   for(const a of attractors){
+    let best=-1,bd=influence*influence;
+    for(let j=0;j<nodes.length;j++){const d=nodes[j].p.distanceToSquared(a);if(d<bd){bd=d;best=j}}
+    if(best<0){remain.push(a);continue}
+    if(bd<kill*kill)continue;
+    sums[best].add(a.clone().sub(nodes[best].p).normalize());counts[best]++;
+    remain.push(a);
+   }
+   const additions=[];
+   for(let j=0;j<nodes.length;j++)if(counts[j]){
+    const dir=sums[j].normalize();dir.y+=.22;dir.normalize();
+    const p=nodes[j].p.clone().addScaledVector(dir,step);
+    additions.push({p,parent:j,depth:nodes[j].depth+1});
+   }
+   if(!additions.length)break;
+   nodes.push(...additions);
+   // Retain only attractors still close to some active branch tip.
+   for(let a=remain.length-1;a>=0;a--){let near=1e9;for(let j=0;j<nodes.length;j++)near=Math.min(near,nodes[j].p.distanceToSquared(remain[a]));if(near<kill*kill)remain.splice(a,1)}
+   attractors.length=0;attractors.push(...remain);
+  }
+  for(let i=1;i<nodes.length;i++){
+   const n=nodes[i],p=nodes[n.parent].p,delta=n.p.clone().sub(p),len=delta.length();
+   if(len<.1)continue;
+   const radius=Math.max(.11,.72*Math.pow(.84,n.depth))*scale;
+   branchData.push({x:x+(p.x+n.p.x)*.5*scale,y:gh(x,z)+(p.y+n.p.y)*.5*scale,z:z+(p.z+n.p.z)*.5*scale,len:len*scale,r:radius,dir:delta.normalize()});
+  }
+  // Layered crown clusters sit at the branch tips, not as one smooth ball.
+  for(let i=0;i<12;i++){
+   const a=rnd()*Math.PI*2,r=2+rnd()*5,yy=10+rnd()*8;
+   crownData.push({x:x+Math.cos(a)*r*scale,y:gh(x,z)+yy*scale,z:z+Math.sin(a)*r*scale,s:(2.5+rnd()*2.5)*scale});
+  }
+ }
+ const rainforestZones=[[-620,120,250,270], [0,820,250,230], [650,-560,275,290]];
+ const roadPaths=[ROAD1,ROAD2,ROAD3,ROAD4,ROAD5,ROAD6,ROAD7,ROAD8,ROAD9,ROAD10,ROAD11,ROAD12,ROAD13,ROAD14,ROAD15,ROAD16,ROAD17,ROAD18,ROAD19,ROAD20,ROAD21,ROAD22,ROAD23];
+ const townCentres=[[0,0],[42,34],[1050,0],[-420,520],[-850,-300],[-560,-520],[360,40],[-900,900],[500,180]];
+ let seed=86231,placed=0;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+ const chosen=[];
+ for(let tries=0;tries<15000&&placed<230;tries++){
+  const zone=rainforestZones[Math.floor(rnd()*rainforestZones.length)],a=rnd()*Math.PI*2,r=Math.sqrt(rnd());
+  const x=zone[0]+Math.cos(a)*zone[2]*r,z=zone[1]+Math.sin(a)*zone[3]*r,y=gh(x,z);
+  if(y<WL+1||y>58||Math.abs(gh(x+3,z)-y)>2.8||Math.abs(gh(x,z+3)-y)>2.8)continue;
+  if(roadPaths.some(p=>pd(p,x,z)<24)||pd(FOOT,x,z)<20)continue;
+  if(townCentres.some(([tx,tz])=>Math.hypot(x-tx,z-tz)<105))continue;
+  if(Math.min(pd(RIV1,x,z),pd(RIV2,x,z))<19||PON.some(p=>Math.hypot(x-p.x,z-p.z)<p.r+16))continue;
+  if(SOL.some(o=>Math.hypot(x-o.x,z-o.z)<(o.r||1)+3.8))continue;
+  if(chosen.some(o=>Math.hypot(x-o.x,z-o.z)<7.2))continue;
+  chosen.push({x,z});const scale=.85+rnd()*.8;
+  colonizeTree(x,z,scale,Math.floor(rnd()*1e9));SOL.push({x,z,r:1.5,kind:'tree'});placed++;
+ }
+ const dummy=new THREE.Object3D();
+ if(branchData.length){
+  const inst=new THREE.InstancedMesh(branchGeo,barkPBR,branchData.length);
+  branchData.forEach((b,i)=>{dummy.position.set(b.x,b.y,b.z);dummy.quaternion.setFromUnitVectors(v(0,1,0),b.dir);dummy.scale.set(b.r,b.len,b.r);dummy.updateMatrix();inst.setMatrixAt(i,dummy.matrix)});
+  inst.instanceMatrix.needsUpdate=true;inst.castShadow=true;inst.receiveShadow=true;inst.frustumCulled=false;vegetationGroup.add(inst);
+ }
+ if(crownData.length){
+  const inst=new THREE.InstancedMesh(crownGeo,leafPBR,crownData.length);
+  crownData.forEach((b,i)=>{dummy.position.set(b.x,b.y,b.z);dummy.rotation.set(0,0,0);dummy.scale.set(b.s*1.25,b.s*.8,b.s);dummy.updateMatrix();inst.setMatrixAt(i,dummy.matrix)});
+  inst.instanceMatrix.needsUpdate=true;inst.castShadow=true;inst.receiveShadow=true;inst.frustumCulled=false;vegetationGroup.add(inst);
+ }
+ // Dense lower canopy and saplings, also instanced; they are visual undergrowth, not blockers.
+ const sapGeo=new THREE.ConeGeometry(3.2,8,7),sapMat=new THREE.MeshStandardMaterial({color:'#28563b',roughness:.96});
+ const sapData=[];
+ for(let i=0;i<520;i++){
+  const zone=rainforestZones[i%rainforestZones.length],a=rnd()*Math.PI*2,r=Math.sqrt(rnd()),x=zone[0]+Math.cos(a)*zone[2]*r,z=zone[1]+Math.sin(a)*zone[3]*r,y=gh(x,z);
+  if(y<WL+1||roadPaths.some(p=>pd(p,x,z)<28)||townCentres.some(([tx,tz])=>Math.hypot(x-tx,z-tz)<110)||pd(FOOT,x,z)<24)continue;
+  if(Math.min(pd(RIV1,x,z),pd(RIV2,x,z))<20||PON.some(p=>Math.hypot(x-p.x,z-p.z)<p.r+16))continue;
+  sapData.push({x,y:y+4,z,s:.65+rnd()*.8});
+ }
+ if(sapData.length){const sap=new THREE.InstancedMesh(sapGeo,sapMat,sapData.length);sapData.forEach((b,i)=>{dummy.position.set(b.x,b.y,b.z);dummy.rotation.y=rnd()*6.28;dummy.scale.set(b.s,b.s,b.s);dummy.updateMatrix();sap.setMatrixAt(i,dummy.matrix)});sap.instanceMatrix.needsUpdate=true;sap.frustumCulled=false;vegetationGroup.add(sap)}
+ window.MOONBLADE_RAINFOREST_TREES=placed;
+}
+
 // Guaranteed visible woodland pass: direct scene meshes ensure the major forest
+ direct scene meshes ensure the major forest
 // silhouettes render independently of the instanced foliage batches.
 {
  const trunkGeo=new THREE.CylinderGeometry(1.15,1.85,13,9);
