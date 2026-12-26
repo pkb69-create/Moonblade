@@ -2006,7 +2006,7 @@ function loop(now){
  const daySky=tmpE.clone().lerp(new THREE.Color('#9bb9ca'),.58),nightSky=new THREE.Color('#081322').lerp(tmpE,.10);
  scene.background.copy(daySky).lerp(nightSky,night);scene.fog.color.copy(scene.background);
  sun.intensity=.10+daylight*.82;sun.color.set('#fff0d4').lerp(new THREE.Color('#a9b9d2'),night);
- sun.position.set(P.x+Math.cos(cycle)*95,Math.max(12,Math.sin(cycle)*105+18),P.z+Math.sin(cycle)*75);
+ window.MOONBLADE_SUN_VECTOR={x:Math.cos(cycle)*95,y:Math.max(12,Math.sin(cycle)*105+18),z:Math.sin(cycle)*75};sun.position.set(P.x+window.MOONBLADE_SUN_VECTOR.x,window.MOONBLADE_SUN_VECTOR.y,P.z+window.MOONBLADE_SUN_VECTOR.z);
  mbMoonLight.intensity=night*.38;mbMoonLight.position.set(P.x-Math.cos(cycle)*95,Math.max(16,-Math.sin(cycle)*95+24),P.z-Math.sin(cycle)*75);mbMoonLight.target.position.set(P.x,0,P.z);
  moon.visible=night>.08;moon.position.set(P.x-Math.cos(cycle)*115,52+Math.max(0,-Math.sin(cycle))*45,P.z-Math.sin(cycle)*115);
  mbSunOrb.visible=daylight>.08;mbSunOrb.position.set(P.x+Math.cos(cycle)*145,78+Math.max(0,Math.sin(cycle))*65,P.z+Math.sin(cycle)*145);
@@ -2524,7 +2524,7 @@ ren.render=(s,c)=>{if(s!==scene)return draw(s,c);
  const t=performance.now()/1000;U.t.value=t;
  ren.getDrawingBufferSize(sz);if(!sz.equals(res)){res.copy(sz);main.setSize(sz.x,sz.y);rt.setSize(sz.x,sz.y);P2.px.value.set(1/sz.x,1/sz.y)}
  if(fr++%90===0){flag();lamps.sort((a,b)=>a.distanceToSquared(P)-b.distanceToSquared(P))}
- const py=gh(P.x,P.z);sun.target.position.set(P.x,py,P.z);sun.position.set(P.x+20,py+40,P.z+10);
+ const py=gh(P.x,P.z);sun.target.position.set(P.x,py,P.z);const sv=window.MOONBLADE_SUN_VECTOR||{x:20,y:40,z:10};sun.position.set(P.x+sv.x,py+sv.y,P.z+sv.z);
  lights.forEach((l,i)=>{if(lamps[i]){l.position.copy(lamps[i]);l.intensity=.55+.08*Math.sin(t*7+i*3)}});
  koi.forEach(k=>{k.a+=k.v*.016;k.g.position.set(k.c.x+Math.cos(k.a)*k.r,k.c.y-.2,k.c.z+Math.sin(k.a)*k.r);k.g.rotation.y=(k.v>0?0:3.14)-k.a;k.tl.rotation.y=Math.sin(t*8+k.r)*.5});
  for(let i=0;i<N;i++){const j=i*3;pp[j]+=Math.sin(t+i)*.012+.008;pp[j+1]-=.02;if(pp[j+1]<0){pp[j+1]=12;pp[j]=R()*50-25}}petals.position.set(P.x,py,P.z);pg.attributes.position.needsUpdate=true;
