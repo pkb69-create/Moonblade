@@ -348,8 +348,9 @@ function hf(x,z){
  for(const q of PL)h*=sm(q[2],q[3],Math.hypot(x-q[0],z-q[1]));
  // Carve continuous, walkable cave corridors and larger chambers into the mountain heightfield.
  for(const c of CAVE_PATHS){const dx=x-c.x,dz=z-c.z,u=-(dx*Math.sin(c.face)+dz*Math.cos(c.face)),v=dx*Math.cos(c.face)-dz*Math.sin(c.face);
-  const along=sm(-12,-2,u)*(1-sm(c.length-3,c.length+15,u)),across=1-sm(c.width*.72,c.width*1.72,Math.abs(v));
-  const corridor=along*across,cy=c.floor+Math.max(0,u)*.012;h+=(cy-h)*corridor;
+  // A broad, smooth approach ramp drops from the natural mountain slope to the cave floor.
+  const approach=sm(-70,-5,u),along=approach*(1-sm(c.length-3,c.length+15,u)),across=1-sm(c.width*.72,c.width*1.72,Math.abs(v));
+  const corridor=along*across,cy=c.floor+(h-c.floor)*(1-approach);h+=(cy-h)*corridor;
   const chamberD=Math.hypot(u-(c.length-10),v),chamber=1-sm(13,25,chamberD);h+=(c.floor+.18-h)*chamber;
  }
  LDr=Math.min(dr,pd(FOOT,x,z)*1.5);LDv=dw;return h;
