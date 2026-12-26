@@ -741,6 +741,27 @@ CV.forEach((c,ci)=>{
 });
 for(let i=0;i<6;i++){const a=i/6*6.283,x=ZN[1].x+Math.cos(a)*20,z=ZN[1].z+Math.sin(a)*20;mesh(new THREE.ConeGeometry(1.4,6,5),'#bfe8ff',x,3,z);SOL.push({x,z,r:1.4})}
 const moon=mesh(new THREE.SphereGeometry(14,20,14),new THREE.MeshBasicMaterial({color:'#e4edff',fog:false}),-70,50,-120);
+// Warm street lamps around settlement edges. Their poles sit outside house footprints;
+// they are visual lights only and deliberately do not register movement colliders.
+const townLampLights=[],townLampGlows=[];
+{
+ const centres=[[0,0],[1050,0],[-420,520],[-850,-300],[-560,-520],[360,40],[-900,900],[500,180]];
+ const poleMat=new THREE.MeshStandardMaterial({color:'#30251e',roughness:.9});
+ const housingMat=new THREE.MeshStandardMaterial({color:'#5a3924',roughness:.8});
+ const glowMat=new THREE.MeshStandardMaterial({color:'#ffbd72',emissive:'#ff8a32',emissiveIntensity:0,roughness:.35});
+ centres.forEach(([cx,cz],ci)=>{
+  const positions=ci===0?[[0,-48],[0,49],[-28,8],[28,8]]:[[cx-20,cz-16],[cx+20,cz+16]];
+  positions.forEach(([x,z])=>{
+   const y=gh(x,z),g=new THREE.Group();g.position.set(x,y,z);scene.add(g);
+   const pole=new THREE.Mesh(new THREE.CylinderGeometry(.12,.2,4.5,6),poleMat);pole.position.y=2.25;g.add(pole);
+   const arm=new THREE.Mesh(new THREE.BoxGeometry(.9,.12,.12),poleMat);arm.position.set(.35,4.35,0);g.add(arm);
+   const hood=new THREE.Mesh(new THREE.BoxGeometry(.62,.25,.62),housingMat);hood.position.set(.7,4.1,0);g.add(hood);
+   const bulb=new THREE.Mesh(new THREE.SphereGeometry(.24,8,6),glowMat);bulb.position.set(.7,3.78,0);g.add(bulb);
+   const light=new THREE.PointLight('#ffbd7a',0,27,2);light.position.set(x+.7,y+3.7,z);light.userData.keepAtLow=true;scene.add(light);
+   townLampLights.push(light);townLampGlows.push(bulb);
+  });
+ });
+}
 // ---- blocky rig ----
 function rig0(o){
  const g=new THREE.Group(),U=g.userData,B=(w,h,d,c,x,y,z,p)=>mesh(new THREE.BoxGeometry(w,h,d),c,x,y,z,p||g);
@@ -1456,7 +1477,7 @@ function showMetaPanel(){let el=$('metaPanel');if(!el){el=document.createElement
 }
 const SETTINGS_KEY='moonblade_graphics_v1';let graphics={preset:'Low',particles:false,shadows:false,renderDistance:420,vegetation:1};
 try{Object.assign(graphics,JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}'))}catch(e){};graphics.renderDistance=Math.min(900,Math.max(220,graphics.renderDistance||420));
-function rendererQuality(){if(typeof sun!=='undefined'&&sun){sun.intensity=graphics.preset==='Low'?.48:graphics.preset==='High'?.9:.68}if(typeof scene!=='undefined')scene.traverse(o=>{if(o.isLight&&o.type==='PointLight')o.visible=graphics.preset!=='Low'});if(typeof vegetationGroup!=='undefined')vegetationGroup.visible=true}
+function rendererQuality(){if(typeof sun!=='undefined'&&sun){sun.intensity=graphics.preset==='Low'?.48:graphics.preset==='High'?.9:.68}if(typeof scene!=='undefined')scene.traverse(o=>{if(o.isLight&&o.type==='PointLight')o.visible=!!o.userData.keepAtLow||graphics.preset!=='Low'});if(typeof vegetationGroup!=='undefined')vegetationGroup.visible=true}
 function applyGraphics(){const p=graphics.preset;const ratio=p==='Low'?.65:p==='High'?Math.min(devicePixelRatio||1,1.35):Math.min(devicePixelRatio||1,.9);ren.setPixelRatio(ratio);ren.setSize(innerWidth,innerHeight);scene.fog.near=graphics.renderDistance*.18;scene.fog.far=graphics.renderDistance;rendererQuality();scene.traverse(o=>{if(o.isLight&&o.type==='DirectionalLight')o.castShadow=!!graphics.shadows});fxs.forEach(f=>{if(f.m)f.m.visible=graphics.particles});try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(graphics))}catch(e){}}
 function showSettings(){let el=$('settingsPanel');if(!el){el=document.createElement('div');el.id='settingsPanel';el.style.cssText='position:fixed;z-index:90;inset:5% 50% auto auto;transform:translateX(50%);width:min(460px,94vw);max-height:88vh;overflow:auto;padding:18px;background:#101827f5;border:1px solid #8da9d5;border-radius:12px;color:#f5eee1;box-shadow:0 12px 50px #000b';document.body.appendChild(el)}el.innerHTML='<button id="settingsClose" style="float:right">✕</button><h2>Settings</h2><h3>Camera</h3><p><label><input id="shiftLockToggle" type="checkbox" '+(shiftLock?'checked':'')+'> Shift-lock (character faces camera direction)</label></p><p>Camera sensitivity <input id="camSensitivity" type="range" min="0.001" max="0.006" step="0.0001" value="'+cameraSettings.sensitivity+'"></p><p>Camera distance <input id="camDistance" type="range" min="6" max="8.5" step="0.1" value="'+cameraSettings.distance+'"> <span id="camDistanceVal">'+cameraSettings.distance.toFixed(2)+'</span></p><p>Right shoulder offset <input id="camShoulder" type="range" min="0.35" max="1.15" step="0.05" value="'+cameraSettings.shoulder+'"> <span id="camShoulderVal">'+cameraSettings.shoulder.toFixed(2)+'</span></p><p>Field of view <input id="camFov" type="range" min="55" max="85" step="1" value="'+cameraSettings.fov+'"> <span id="camFovVal">'+cameraSettings.fov+'</span></p><p><label><input id="camInvertY" type="checkbox" '+(cameraSettings.invertY?'checked':'')+'> Invert vertical camera</label></p><hr><h3>Graphics</h3><label>Preset <select id="gfxPreset"><option>Low</option><option>Medium</option><option>High</option></select></label><p>Render distance <input id="gfxDistance" type="range" min="220" max="900" step="20" value="'+graphics.renderDistance+'"> <span id="gfxDistanceVal">'+graphics.renderDistance+'</span></p><p><label><input id="gfxParticles" type="checkbox" '+(graphics.particles?'checked':'')+'> Particle effects</label></p><p><label><input id="gfxShadows" type="checkbox" '+(graphics.shadows?'checked':'')+'> Dynamic shadows (more demanding)</label></p><hr><h3>Audio</h3><p>Master volume <input id="audMaster" type="range" min="0" max="1" step="0.01" value="'+audioSettings.master+'"></p><p>Music volume <input id="audMusic" type="range" min="0" max="1" step="0.01" value="'+audioSettings.music+'"></p><p>Sound effects <input id="audSfx" type="range" min="0" max="1" step="0.01" value="'+audioSettings.sfx+'"></p><p>Ambience <input id="audAmbience" type="range" min="0" max="1" step="0.01" value="'+audioSettings.ambience+'"></p><button id="gfxDefaults">Restore graphics defaults</button><button id="camDefaults">Restore camera defaults</button><p><small>Changes apply immediately and are saved on this device. Press ALT to toggle camera lock / free cursor.</small></p>';
 $('gfxPreset').value=graphics.preset;
@@ -1998,6 +2019,8 @@ function loop(now){
  const night=1-daylight;
  sun.intensity=.12+daylight*1.08;
  moonLight.intensity=.04+night*.62;
+ townLampLights.forEach(l=>{l.intensity=night*1.8});
+ townLampGlows.forEach(g=>{g.material.emissiveIntensity=night*1.5});
  hemi.intensity=.22+daylight*.72+night*.12;
  sun.color.setRGB(1,.82+.16*daylight,.66+.28*daylight);
  moonLight.position.set(P.x-35,28,P.z-50);
