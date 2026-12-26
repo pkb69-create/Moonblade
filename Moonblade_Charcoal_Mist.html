@@ -328,7 +328,7 @@ function hf(x,z){
  h+=20*Math.exp(-((rz2/12)**2))*sm(-140,-105,x)*(1-sm(130,170,x))*(1-.97*Math.exp(-(((x-34)/16)**2)));
  h+=gau(x,z,520,620,150,190,58)+gau(x,z,650,-560,180,210,42)+gau(x,z,280,-1220,160,180,48)+gau(x,z,-900,900,130,160,32)+gau(x,z,-760,420,100,130,22)+gau(x,z,-560,-520,90,130,24);
  // Larger mountain massifs: raised ridgelines with broad foothills, away from settlement centres.
- h+=gau(x,z,-1030,-260,125,155,82)+gau(x,z,-280,780,135,160,88)+gau(x,z,-240,-1030,125,150,92)+gau(x,z,520,805,180,205,86);
+ h+=gau(x,z,-1030,-430,125,155,82)+gau(x,z,-280,780,135,160,88)+gau(x,z,-360,-1120,125,150,92)+gau(x,z,520,805,180,205,86);
  const dr=Math.min(pd(ROAD1,x,z),pd(ROAD2,x,z),pd(ROAD3,x,z),pd(ROAD4,x,z),pd(ROAD5,x,z),pd(ROAD6,x,z),pd(ROAD7,x,z),pd(ROAD8,x,z),pd(ROAD9,x,z),pd(ROAD10,x,z),pd(ROAD11,x,z),pd(ROAD12,x,z),pd(ROAD13,x,z),pd(ROAD14,x,z),pd(ROAD15,x,z),pd(ROAD16,x,z),pd(ROAD17,x,z),pd(ROAD18,x,z),pd(ROAD19,x,z),pd(ROAD20,x,z),pd(ROAD21,x,z),pd(ROAD22,x,z),pd(ROAD23,x,z));h*=1-.82*(1-sm(4,13,dr));
  const dv=Math.min(pd(RIV1,x,z),pd(RIV2,x,z));h*=1-.92*(1-sm(6,18,dv));h-=1.8*(1-sm(3.2,6.4,dv));
  let dw=dv;
@@ -442,9 +442,9 @@ regionSign('SAKURA PASSAGE',-620,120,'#d78bd4');
 regionSign('SLAYER EXAM',-1040,520,'#e48acb');
 regionSign('GREEN DEMON',-760,-850,'#70b889');
 regionSign('DEMON PURGATORY',280,-1220,'#c34d68');
-regionSign('FROST CAVERN',-970,-225,'#9dbbd3');
+regionSign('FROST CAVERN',-970,-400,'#9dbbd3');
 regionSign('OKUYIA CAVERN',-345,710,'#9c9ca8');
-regionSign('DEMON CAVERN',-175,-1005,'#bc6a73');
+regionSign('DEMON CAVERN',-300,-1110,'#bc6a73');
 const TGm={tr:new THREE.CylinderGeometry(.35,.5,2.4,6),sp:new THREE.SphereGeometry(2.1,8,6),cn:new THREE.ConeGeometry(1.8,3.2,7)},tM=M('#5b3a2a'),bM=M('#2a1a22'),pM=M('#2f5a4a'),sM=M('#eef6ff'),dM=M('#4a2a38'),LFs=[M('#ff9ccf'),M('#d0503a'),M('#3f8a5a')];
 const vegetationGroup=new THREE.Group();scene.add(vegetationGroup);
 function tree(x,z,k){const y=gh(x,z),g=new THREE.Group();g.position.set(x,y,z);vegetationGroup.add(g);
@@ -477,7 +477,7 @@ function tree(x,z,k){const y=gh(x,z),g=new THREE.Group();g.position.set(x,y,z);v
   tree(x,z,rnd()<1-sm(50,100,d2)?2:rnd()<1-sm(50,100,d1)?1:0);n++}}
 
 // Distinct forest biomes: dense wisteria passage, snowy firs, and coastal woodland.
-function regionGrove(cx,cz,count,kind,rx,rz,seed){let st=seed>>>0;const rnd=()=>{st=(st*1664525+1013904223)>>>0;return st/4294967296};for(let i=0;i<count;i++){const a=rnd()*Math.PI*2,r=Math.sqrt(rnd()),x=cx+Math.cos(a)*rx*r,z=cz+Math.sin(a)*rz*r;if(gh(x,z)<WL+.5||Math.abs(gh(x+2,z)-gh(x,z))>1.5)continue;tree(x,z,kind);if(kind===0&&i%5===0){const y=gh(x,z);for(let j=0;j<3;j++){const fl=mesh(new THREE.SphereGeometry(.48,7,6),'#d77bd5',x+(rnd()-.5)*2,y+4+rnd()*2,z+(rnd()-.5)*2,vegetationGroup);fl.scale.set(.65,1.8,.65)}}}}
+function regionGrove(cx,cz,count,kind,rx,rz,seed){let st=seed>>>0;const rnd=()=>{st=(st*1664525+1013904223)>>>0;return st/4294967296};const forestRoads=[ROAD1,ROAD2,ROAD3,ROAD4,ROAD5,ROAD6,ROAD7,ROAD8,ROAD9,ROAD10,ROAD11,ROAD12,ROAD13,ROAD14,ROAD15,ROAD16,ROAD17,ROAD18,ROAD19,ROAD20,ROAD21,ROAD22,ROAD23],forestTowns=[[0,0],[42,34],[1050,0],[-420,520],[-850,-300],[-560,-520],[360,40],[-900,900],[500,180]];for(let i=0;i<count;i++){const a=rnd()*Math.PI*2,r=Math.sqrt(rnd()),x=cx+Math.cos(a)*rx*r,z=cz+Math.sin(a)*rz*r,h=gh(x,z);if(h<WL+.5||Math.abs(gh(x+2,z)-h)>1.5||forestRoads.some(p=>pd(p,x,z)<17)||pd(FOOT,x,z)<14||forestTowns.some(([tx,tz])=>Math.hypot(x-tx,z-tz)<58)||Math.min(pd(RIV1,x,z),pd(RIV2,x,z))<12||PON.some(p=>Math.hypot(x-p.x,z-p.z)<p.r+7))continue;tree(x,z,kind);if(kind===0&&i%5===0){const y=gh(x,z);for(let j=0;j<3;j++){const fl=mesh(new THREE.SphereGeometry(.48,7,6),'#d77bd5',x+(rnd()-.5)*2,y+4+rnd()*2,z+(rnd()-.5)*2,vegetationGroup);fl.scale.set(.65,1.8,.65)}}}}
 regionGrove(-620,120,390,0,235,280,713);regionGrove(650,-560,440,1,300,325,714);regionGrove(0,820,360,0,280,240,715);regionGrove(-760,-850,300,2,225,230,716);
 regionGrove(250,-480,310,2,210,235,717);regionGrove(860,270,260,0,205,220,718);
 
@@ -524,9 +524,9 @@ function mountainCave(x,z,face,width=8,height=11){
  const brow=mesh(new THREE.DodecahedronGeometry(2.2,1),rockDark,0,height*1.02,-.05,g);brow.scale.set(width*1.2,.72,1.5);
  SOL.push({x,z,r:width+2});
 }
-mountainCave(-970,-205,.62,8.5,11.5);
+mountainCave(-970,-380,.62,8.5,11.5);
 mountainCave(-345,735,-.72,8,11);
-mountainCave(-175,-975,.62,8.5,12);
+mountainCave(-300,-1080,.62,8.5,12);
 const rp=(a,f)=>{const i=Math.round(f*(a.length-1));return{x:a[i][0],z:a[i][1],a:tgA(a,a[i][0],a[i][1])}};
 function torii(x,z,a,s,m,tilt){const g=new THREE.Group();g.position.set(x,gh(x,z),z);g.rotation.y=a;if(tilt)g.rotation.z=tilt;scene.add(g);
  [-1,1].forEach(d=>{mesh(new THREE.CylinderGeometry(.35*s,.42*s,7*s,8),m||redM,d*3.2*s,3.5*s,0,g);SOL.push({x:x+Math.cos(a)*d*3.2*s,z:z-Math.sin(a)*d*3.2*s,r:.7*s})});
