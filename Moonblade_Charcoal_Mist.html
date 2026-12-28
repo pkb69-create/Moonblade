@@ -1424,6 +1424,10 @@ const P={x:0,y:0,z:6,vx:0,vz:0,vy:0,face:Math.PI};
 const moonbladeDust=[];let moonbladeDustClock=0;const moonbladeDustGeo=new THREE.SphereGeometry(.105,5,4);
 const S={en:0,swing:0,buf:0,shake:0,field:null,cur:0,xp:0,lvl:1,kills:0,lastC:0,unl:0,stage:-1,nrg:100,nrgMax:100,nrgRegen:9,stats:{spd:0,str:0,sta:0},ch:0,skCD:0,hurtT:0,dash:0,fightStyle:'sword',martialCD:0,roll:0,rollCD:0,inv:0,at:0,aT:1,c:0,cw:0,sk:0,ult:0,talk:false};
 let yaw=0,pitch=.30,dlg=null,di=0,dcb=null,over=false,area=0,shiftLock=true;const K={};let jx=0,jy=0,jumpReq=false;
+// Reliable keyboard state: capture movement keys before UI/loading overlays can swallow bubbling events.
+window.addEventListener('keydown',e=>{const k=String(e.key||'').toLowerCase();if(['w','a','s','d',' '].includes(k)){K[k]=true;if(k===' ')e.preventDefault()}},true);
+window.addEventListener('keyup',e=>{const k=String(e.key||'').toLowerCase();if(['w','a','s','d',' '].includes(k))K[k]=false},true);
+window.addEventListener('blur',()=>{for(const k of ['w','a','s','d',' '])K[k]=false;jx=jy=0},true);
 const CAMERA_KEY='moonblade_camera_v3';
 const cameraSettings={sensitivity:0.0024,distance:6.8,shoulder:0.82,fov:68,invertY:false};
 try{Object.assign(cameraSettings,JSON.parse(localStorage.getItem(CAMERA_KEY)||'{}'))}catch(e){}
