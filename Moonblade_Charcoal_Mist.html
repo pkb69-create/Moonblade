@@ -421,7 +421,7 @@ function okMove(ox,oz,nx,nz){const g1=gh(nx,nz),g0=gh(ox,oz),d=Math.hypot(nx-ox,
    const road=new THREE.Mesh(geo,gravelMat);road.receiveShadow=true;scene.add(road);
    const eg=new THREE.BufferGeometry();eg.setAttribute('position',new THREE.Float32BufferAttribute(edgePos,3));eg.setIndex(edgeIx);eg.computeVertexNormals();const verge=new THREE.Mesh(eg,vergeMat);scene.add(verge);
  }
- [ROAD1,ROAD2,ROAD3,ROAD4,ROAD5,ROAD6,ROAD7,ROAD8,ROAD9,ROAD10,ROAD11,ROAD12,ROAD13,ROAD14,ROAD15,ROAD16,ROAD17,ROAD18,ROAD19,ROAD20,ROAD21,ROAD22,ROAD23,ROAD24,MOUNTAIN_ROAD].forEach((r,i)=>gravelRoad(r,i===25?10.5:8.5));
+ [ROAD1,ROAD2,ROAD3,ROAD4,ROAD5,ROAD6,ROAD7,ROAD8,ROAD9,ROAD10,ROAD11,ROAD12,ROAD13,ROAD14,ROAD15,ROAD16,ROAD17,ROAD18,ROAD19,ROAD20,ROAD21,ROAD22,ROAD23,ROAD24,MOUNTAIN_ROAD].forEach((r,i)=>gravelRoad(r,i===24?10.5:8.5));
  // Broken stone shoulders and occasional exposed gravel clumps add age without blocking travel.
  {
    const pebbleGeo=new THREE.IcosahedronGeometry(.32,0),pebbleMat=new THREE.MeshStandardMaterial({color:'#81796b',roughness:1}),pebbles=new THREE.InstancedMesh(pebbleGeo,pebbleMat,460),o=new THREE.Object3D();let n=0,seed=881;
