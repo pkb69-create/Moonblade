@@ -314,6 +314,7 @@ const ROAD1=curve([[0,0],[120,20],[260,45],[420,20],[560,-80]],95),
  ROAD21=curve([[560,-80],[700,40],[820,180],[980,360],[980,560]],90),
  ROAD22=curve([[-560,-520],[-360,-620],[-180,-760],[-180,-900],[-180,-1050]],85),
  ROAD23=curve([[0,0],[180,40],[360,40],[560,-80],[720,-180]],80),
+ ROAD24=curve([[720,-180],[810,-130],[900,-80],[980,-30],[1050,0],[1140,35],[1230,70]],70),
  MOUNTAIN_ROAD=curve([[980,560],[1000,620],[1025,690],[1030,760],[1020,850]],72),
  FOOT=curve([[0,0],[-55,18],[-105,35],[-160,45]],30),
  RIV1=curve([[-1120,-300],[-900,-180],[-700,-60],[-480,80],[-260,220],[0,350],[240,420],[520,420],[760,360]],100),
@@ -353,7 +354,7 @@ function hf(x,z){
  const ridgeA=Math.pow(Math.max(0,Math.cos((x+z*.42)*.018)),7),ridgeB=Math.pow(Math.max(0,Math.cos((z-x*.31)*.021)),9);
  h+=gau(x,z,255,-365,190,230,25)*(.58+.42*ridgeA)+gau(x,z,-1120,150,175,235,22)*(.55+.45*ridgeB)+gau(x,z,880,300,210,185,28)*(.6+.4*ridgeA)+gau(x,z,900,930,205,175,24)*(.6+.4*ridgeB);
  h+=(Math.sin(x*.016+Math.sin(z*.012)*1.8)+Math.cos(z*.019-x*.008))*1.05;
- const dr=Math.min(pd(ROAD1,x,z),pd(ROAD2,x,z),pd(ROAD3,x,z),pd(ROAD4,x,z),pd(ROAD5,x,z),pd(ROAD6,x,z),pd(ROAD7,x,z),pd(ROAD8,x,z),pd(ROAD9,x,z),pd(ROAD10,x,z),pd(ROAD11,x,z),pd(ROAD12,x,z),pd(ROAD13,x,z),pd(ROAD14,x,z),pd(ROAD15,x,z),pd(ROAD16,x,z),pd(ROAD17,x,z),pd(ROAD18,x,z),pd(ROAD19,x,z),pd(ROAD20,x,z),pd(ROAD21,x,z),pd(ROAD22,x,z),pd(ROAD23,x,z),pd(MOUNTAIN_ROAD,x,z));h*=1-.82*(1-sm(4,13,dr));
+ const dr=Math.min(pd(ROAD1,x,z),pd(ROAD2,x,z),pd(ROAD3,x,z),pd(ROAD4,x,z),pd(ROAD5,x,z),pd(ROAD6,x,z),pd(ROAD7,x,z),pd(ROAD8,x,z),pd(ROAD9,x,z),pd(ROAD10,x,z),pd(ROAD11,x,z),pd(ROAD12,x,z),pd(ROAD13,x,z),pd(ROAD14,x,z),pd(ROAD15,x,z),pd(ROAD16,x,z),pd(ROAD17,x,z),pd(ROAD18,x,z),pd(ROAD19,x,z),pd(ROAD20,x,z),pd(ROAD21,x,z),pd(ROAD22,x,z),pd(ROAD23,x,z),pd(ROAD24,x,z),pd(MOUNTAIN_ROAD,x,z));h*=1-.82*(1-sm(4,13,dr));
  const dv=Math.min(pd(RIV1,x,z),pd(RIV2,x,z),pd(RIV3,x,z));h*=1-.94*(1-sm(10,27,dv));h-=3.6*(1-sm(4,10,dv));
  let dw=dv;
  for(const p of PON){const d=Math.hypot(x-p.x,z-p.z);if(p.f!==0)h*=1-.9*(1-sm(p.r*1.1,p.r*2.2,d));h-=p.d*(1-sm(p.r*.55,p.r*1.15,d));dw=Math.min(dw,d-p.r*.9+4.5)}
@@ -396,11 +397,11 @@ function okMove(ox,oz,nx,nz){const g1=gh(nx,nz),g0=gh(ox,oz),d=Math.hypot(nx-ox,
  globalThis.__TC=col; scene.add(new THREE.Mesh(tg,new THREE.MeshLambertMaterial({vertexColors:true})));
  // Hand-built gravel tracks: uneven edges, exposed earth shoulders, wheel-worn ruts and stone scatter.
  const roadCanvas=document.createElement('canvas');roadCanvas.width=roadCanvas.height=256;const rg=roadCanvas.getContext('2d');
- rg.fillStyle='#716c60';rg.fillRect(0,0,256,256);let roadSeed=419;const roadRand=()=>{roadSeed=(roadSeed*1664525+1013904223)>>>0;return roadSeed/4294967296};
- for(let i=0;i<6200;i++){const x=roadRand()*256,y=roadRand()*256,r=.35+roadRand()*1.9;rg.fillStyle=roadRand()>.52?'rgba(36,34,31,.34)':'rgba(211,199,171,.34)';rg.beginPath();rg.ellipse(x,y,r*1.5,r,roadRand()*3.14,0,Math.PI*2);rg.fill()}
- for(let i=0;i<28;i++){rg.strokeStyle='rgba(38,34,29,.18)';rg.lineWidth=1+roadRand()*2;rg.beginPath();rg.moveTo(roadRand()*256,0);rg.lineTo(roadRand()*256,256);rg.stroke()}
+ rg.fillStyle='#806044';rg.fillRect(0,0,256,256);let roadSeed=419;const roadRand=()=>{roadSeed=(roadSeed*1664525+1013904223)>>>0;return roadSeed/4294967296};
+ for(let i=0;i<6200;i++){const x=roadRand()*256,y=roadRand()*256,r=.35+roadRand()*1.9;rg.fillStyle=roadRand()>.52?'rgba(48,30,19,.24)':'rgba(190,151,105,.24)';rg.beginPath();rg.ellipse(x,y,r*1.5,r,roadRand()*3.14,0,Math.PI*2);rg.fill()}
+ for(let i=0;i<34;i++){rg.strokeStyle='rgba(55,35,22,.11)';rg.lineWidth=1+roadRand()*2;rg.beginPath();rg.moveTo(roadRand()*256,0);rg.lineTo(roadRand()*256,256);rg.stroke()}for(const x of [91,165]){rg.strokeStyle='rgba(54,34,22,.23)';rg.lineWidth=7;rg.beginPath();rg.moveTo(x,0);rg.lineTo(x+3,256);rg.stroke();rg.strokeStyle='rgba(196,157,112,.13)';rg.lineWidth=2;rg.beginPath();rg.moveTo(x-4,0);rg.lineTo(x-1,256);rg.stroke()}
  const gravelTex=new THREE.CanvasTexture(roadCanvas);gravelTex.wrapS=gravelTex.wrapT=THREE.RepeatWrapping;gravelTex.repeat.set(1,18);gravelTex.colorSpace=THREE.SRGBColorSpace;
- const gravelMat=new THREE.MeshStandardMaterial({map:gravelTex,color:'#b7ad99',roughness:1,metalness:0});
+ const gravelMat=new THREE.MeshStandardMaterial({map:gravelTex,color:'#a9825d',roughness:1,metalness:0});
  const vergeMat=new THREE.MeshStandardMaterial({color:'#514b40',roughness:1});
  function gravelRoad(path,width=8.5){
    const pts=path.map((q,i)=>({x:q[0],z:q[1],y:gh(q[0],q[1])+.22}));
@@ -420,12 +421,12 @@ function okMove(ox,oz,nx,nz){const g1=gh(nx,nz),g0=gh(ox,oz),d=Math.hypot(nx-ox,
    const road=new THREE.Mesh(geo,gravelMat);road.receiveShadow=true;scene.add(road);
    const eg=new THREE.BufferGeometry();eg.setAttribute('position',new THREE.Float32BufferAttribute(edgePos,3));eg.setIndex(edgeIx);eg.computeVertexNormals();const verge=new THREE.Mesh(eg,vergeMat);scene.add(verge);
  }
- [ROAD1,ROAD2,ROAD3,ROAD4,ROAD5,ROAD6,ROAD7,ROAD8,ROAD9,ROAD10,ROAD11,ROAD12,ROAD13,ROAD14,ROAD15,ROAD16,ROAD17,ROAD18,ROAD19,ROAD20,ROAD21,ROAD22,ROAD23,MOUNTAIN_ROAD].forEach((r,i)=>gravelRoad(r,i===23?10.5:8.5));
+ [ROAD1,ROAD2,ROAD3,ROAD4,ROAD5,ROAD6,ROAD7,ROAD8,ROAD9,ROAD10,ROAD11,ROAD12,ROAD13,ROAD14,ROAD15,ROAD16,ROAD17,ROAD18,ROAD19,ROAD20,ROAD21,ROAD22,ROAD23,ROAD24,MOUNTAIN_ROAD].forEach((r,i)=>gravelRoad(r,i===25?10.5:8.5));
  // Broken stone shoulders and occasional exposed gravel clumps add age without blocking travel.
  {
    const pebbleGeo=new THREE.IcosahedronGeometry(.32,0),pebbleMat=new THREE.MeshStandardMaterial({color:'#81796b',roughness:1}),pebbles=new THREE.InstancedMesh(pebbleGeo,pebbleMat,460),o=new THREE.Object3D();let n=0,seed=881;
    const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
-   const paths=[ROAD1,ROAD2,ROAD3,ROAD4,ROAD5,ROAD6,ROAD7,ROAD8,ROAD9,ROAD10,ROAD11,ROAD12,ROAD13,ROAD14,ROAD15,ROAD16,ROAD17,ROAD18,ROAD19,ROAD20,ROAD21,ROAD22,ROAD23,MOUNTAIN_ROAD];
+   const paths=[ROAD1,ROAD2,ROAD3,ROAD4,ROAD5,ROAD6,ROAD7,ROAD8,ROAD9,ROAD10,ROAD11,ROAD12,ROAD13,ROAD14,ROAD15,ROAD16,ROAD17,ROAD18,ROAD19,ROAD20,ROAD21,ROAD22,ROAD23,ROAD24,MOUNTAIN_ROAD];
    for(let k=0;k<paths.length;k++)for(let j=4;j<paths[k].length-3&&n<460;j+=Math.max(3,Math.floor(paths[k].length/24))){const p=paths[k][j],q=paths[k][j+1],l=Math.hypot(q[0]-p[0],q[1]-p[1])||1,side=(rnd()<.5?-1:1),off=(k===23?6.1:5.1)+rnd()*1.4,x=p[0]-(q[1]-p[1])/l*off*side,z=p[1]+(q[0]-p[0])/l*off*side;o.position.set(x,gh(x,z)+.13,z);o.rotation.set(rnd()*2,rnd()*6,rnd()*2);const sc=.35+rnd()*.9;o.scale.set(sc,sc*.45,sc*.7);o.updateMatrix();pebbles.setMatrixAt(n++,o.matrix)}
    pebbles.count=n;pebbles.castShadow=false;pebbles.receiveShadow=false;scene.add(pebbles);
  }
@@ -453,8 +454,8 @@ function house(x,z,c){const a=mesh(new THREE.BoxGeometry(5,3.5,5),'#f7ecd8',x,1.
 house(-11,-14,'#a03030');house(11,-14,'#3a4a8a');house(-14,-3,'#8a5a30');house(0,-19,'#6a3a8a');
 
 // Regional settlements: small, readable clusters connected to the main roads.
-function regionalHouse(x,z,roof,scale=1){
- const y=gh(x,z),g=new THREE.Group();g.position.set(x,y,z);scene.add(g);
+function regionalHouse(x,z,roof,scale=1,rotation=0){
+ const y=gh(x,z),g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rotation;scene.add(g);
  const wood='#4b3026',darkWood='#30211f',paper='#eadfc9',stone='#77716b',tile=roof;
  mesh(new THREE.BoxGeometry(6.1*scale,.55*scale,5.9*scale),stone,0,.28*scale,0,g);
  mesh(new THREE.BoxGeometry(5.45*scale,3.55*scale,5.2*scale),'#e8dfcf',0,2.25*scale,0,g);
@@ -475,15 +476,15 @@ function regionalHouse(x,z,roof,scale=1){
  mesh(new THREE.BoxGeometry(.48*scale,.62*scale,.48*scale),'#d89a4b',0,2.65*scale,3.05*scale,g);
  if(scale>1){mesh(new THREE.BoxGeometry(4.6*scale,2.6*scale,4.4*scale),'#e8dfcf',0,5.9*scale,0,g);mesh(new THREE.BoxGeometry(6.2*scale,.35*scale,6.0*scale),tile,0,7.25*scale,0,g);const cap=mesh(new THREE.ConeGeometry(3.7*scale,1.25*scale,4),tile,0,8.0*scale,0,g);cap.rotation.y=Math.PI/4;}
  const twoStorey=scale>1;
- SOL.push({x,z,halfW:3.75*scale,halfD:3.55*scale,roofHalfW:3.75*scale,roofHalfD:3.55*scale,baseY:y,roofBaseY:(twoStorey?7.425:4.24)*scale,roofPeakY:(twoStorey?8.625:5.8)*scale,roofRadius:6.44*scale,roofShape:'pyramid',kind:'building'});
+ SOL.push({x,z,halfW:3.75*scale,halfD:3.55*scale,roofHalfW:3.75*scale,roofHalfD:3.55*scale,baseY:y,rotation,roofBaseY:(twoStorey?7.425:4.24)*scale,roofPeakY:(twoStorey?8.625:5.8)*scale,roofRadius:6.44*scale,roofShape:'pyramid',kind:'building'});
 }
 function regionalSettlement(name,x,z,roof,layout=0){
- const offsets=layout===0?[[0,0],[-11,2],[10,4],[-5,13],[7,-11]]:layout===1?[[0,0],[-12,-5],[11,-7],[-4,12],[12,12],[0,-15]]:[[0,0],[-10,0],[10,0],[-5,12],[6,-12]];
- offsets.forEach(([dx,dz],i)=>regionalHouse(x+dx,z+dz,roof,i===0?1.12:.88));
+ const offsets=layout===0?[[0,0],[-11,2],[10,4],[-5,13],[7,-11]]:layout===1?[[0,0],[-12,-5],[11,-7],[-4,12],[12,12],[0,-15]]:layout===3?[-30,0,30].flatMap(t=>[1,-1].map(side=>[.88*t-.47*side*14,.47*t+.88*side*14,side>0?2.65:-.49])):[[0,0],[-10,0],[10,0],[-5,12],[6,-12]];
+ offsets.forEach(([dx,dz,rot],i)=>regionalHouse(x+dx,z+dz,roof,layout===3?.88:i===0?1.12:.88,rot||0));
  // central well / notice platform
- const y=gh(x,z);
- mesh(new THREE.CylinderGeometry(2.1,2.5,.7,8),'#8a8178',x,y+.35,z);
- mesh(new THREE.CylinderGeometry(.55,.55,1.1,8),'#c5a878',x,y+1.2,z);
+ const y=gh(x,z),wellX=x+(layout===3?23:0),wellZ=z+(layout===3?13:0);
+ mesh(new THREE.CylinderGeometry(2.1,2.5,.7,8),'#8a8178',wellX,gh(wellX,wellZ)+.35,wellZ);
+ mesh(new THREE.CylinderGeometry(.55,.55,1.1,8),'#c5a878',wellX,gh(wellX,wellZ)+1.2,wellZ);
 }
 function regionSign(name,x,z,accent){
  const y=gh(x,z),g=new THREE.Group();g.position.set(x,y,z);scene.add(g);
@@ -498,7 +499,7 @@ function regionSign(name,x,z,accent){
 }
 // Rebuilt named settlements and landmarks, positioned to match the supplied regional map.
 regionalSettlement('Kamakura',42,34,'#9a5948',2);regionSign('Kamakura',42,8,'#d4a36a');
-regionalSettlement('Home Village',1050,0,'#a34d46',1);regionSign('HOME',1050,-25,'#d28c65');
+regionalSettlement('Home Village',1050,0,'#a34d46',3);regionSign('HOME',1050,-25,'#d28c65');
 regionalSettlement('Okuyia Village',-420,520,'#8c4a3f',2);regionSign('OKUYIA VILLAGE',-420,490,'#c87b5d');
 regionalSettlement('Sun Mansion',-850,-300,'#9b8054',1);regionSign('SUN MANSION',-850,-325,'#e1b968');
 regionalSettlement('Slayer Corps',-560,-520,'#6d8797',2);regionSign('SLAYER CORPS',-560,-550,'#9fc4d8');
@@ -1115,7 +1116,8 @@ function pose(g,T,k,st,t,c){
  // A short planted crouch fires only when movement starts, then blends cleanly into the stride.
  const movingNow=kRaw>.48;
  if(movingNow&&(U.prevMove||0)<.2)U.runAnt=.22;
- U.prevMove=movingNow?1:0;U.runAnt=Math.max(0,(U.runAnt||0)-FDT);
+ if(U.sprinting&&!U.wasSprinting)U.runAnt=.34;
+ U.wasSprinting=!!U.sprinting;U.prevMove=movingNow?1:0;U.runAnt=Math.max(0,(U.runAnt||0)-FDT);
  const ant=cl((U.runAnt||0)/.22,0,1);
  U.br=(U.br||0)+(Math.max(0,U.kS-kRaw)*2.2-(U.br||0))*Math.min(1,FDT*8);const br=Math.min(.6,U.br);
  const run=cl((k-.42)/.45,0,1),spd=Math.min(1,k/.35),id=1-spd,sr=(U.sw&&U.drawn)?run:0;
@@ -2022,9 +2024,9 @@ function ult(){
 function dodge(){if(S.rollCD>0||S.talk||over)return;if(S.nrg<15){banner('[SYSTEM] Not enough energy (15)');return}S.nrg-=15;S.roll=.3;S.rollCD=.9;S.inv=.4;S.rv=[Math.sin(P.face),Math.cos(P.face)]}
 function tel(x,z,r,t,d){const m=mesh(new THREE.CircleGeometry(r,28),new THREE.MeshBasicMaterial({color:'#ff2233',transparent:true,opacity:.35}),x,gh(x,z)+.08,z);m.rotation.x=-Math.PI/2;tels.push({m,x,z,r,t,d})}
 // ---- input ----
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();K[k]=true;if(k===' ')e.preventDefault();if(e.repeat)return;if(k==='o'&&!over){showSettings();return}if(k==='alt'&&!over){e.preventDefault();setShiftLock(!shiftLock);return}if(k===';'&&!over){setShiftLock(!shiftLock);return}if(k==='l'&&!over){showMetaPanel();return}
- if(S.pick){const q='123'.indexOf(k);if(q>=0)choose(q);return}if(k==='tab'||k==='i'){e.preventDefault();togStat();return}if(k==='g'){toggleSword();return}if(k==='h'){if(!S.demonPath){S.fightStyle=S.fightStyle==='sword'?'martial':'sword';banner(S.fightStyle==='martial'?'HAND-TO-HAND STYLE':'SWORD STYLE');}else banner('Demon martial arts are always active.');return}if(k==='j')attack();if(k==='k')skill();const mi='zxcvbnm'.indexOf(k);if(mi>=0)doMove(mi);if(k==='r')ult();if(k==='f')interact();if(k===' ')jumpReq=true;if(k==='shift')dodge();});
-addEventListener('keyup',e=>K[e.key.toLowerCase()]=false);
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();K[k]=true;if(k==='shift'){if(!e.repeat)window.MOONBLADE_SHIFT_DOWN=performance.now();return}if(k===' ')e.preventDefault();if(e.repeat)return;if(k==='o'&&!over){showSettings();return}if(k==='alt'&&!over){e.preventDefault();setShiftLock(!shiftLock);return}if(k===';'&&!over){setShiftLock(!shiftLock);return}if(k==='l'&&!over){showMetaPanel();return}
+ if(S.pick){const q='123'.indexOf(k);if(q>=0)choose(q);return}if(k==='tab'||k==='i'){e.preventDefault();togStat();return}if(k==='g'){toggleSword();return}if(k==='h'){if(!S.demonPath){S.fightStyle=S.fightStyle==='sword'?'martial':'sword';banner(S.fightStyle==='martial'?'HAND-TO-HAND STYLE':'SWORD STYLE');}else banner('Demon martial arts are always active.');return}if(k==='j')attack();if(k==='k')skill();const mi='zxcvbnm'.indexOf(k);if(mi>=0)doMove(mi);if(k==='r')ult();if(k==='f')interact();if(k===' ')jumpReq=true;});
+addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='shift'){const held=performance.now()-(window.MOONBLADE_SHIFT_DOWN||0);if(held<180)dodge();K.shift=false;window.MOONBLADE_SHIFT_DOWN=0;return}K[k]=false});
 const cvs=ren.domElement,ptr={};let rightDrag=false,lastMouseX=0,lastMouseY=0,lookMouseX=null,lookMouseY=null;
 // Pointer lock is optional: once the game is focused, ordinary mouse movement also rotates the view.
 cvs.addEventListener('click',e=>{if(shiftLock&&!over&&!S.talk&&e.pointerType==='mouse'&&document.pointerLockElement!==cvs){try{const q=cvs.requestPointerLock?.();if(q&&q.catch)q.catch(()=>{});}catch(_){}}});
@@ -2064,22 +2066,23 @@ function loop(now){
   let ix=(K.d?1:0)-(K.a?1:0)+jx,iy=(K.w?1:0)-(K.s?1:0)+jy;if(K.q)yaw+=dt*1.8;if(K.e)yaw-=dt*1.8;
   const l=Math.hypot(ix,iy);if(l>1){ix/=l;iy/=l}
   const fx_=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);
-  let sp=h.spd*(1+.04*S.stats.spd)*(RACE_DATA[S.race]?.speed||1)*(S.at>0&&!h.ranged?.55:1);if(S.dash>0){S.dash-=dt;sp=24}
-  const airborne=P.y>.05,airTarget=airborne?sp*.66:sp,airAccel=airborne?4.2:14;
-  let tx=(rx*ix+fx_*iy)*airTarget,tz=(rz*ix+fz*iy)*airTarget;
+  let sp=h.spd*(1+.04*S.stats.spd)*(RACE_DATA[S.race]?.speed||1)*(S.at>0&&!h.ranged?.55:1);const sprinting=!!K.shift&&performance.now()-(window.MOONBLADE_SHIFT_DOWN||0)>.18*1000;if(sprinting)sp*=1.48;if(S.dash>0){S.dash-=dt;sp=24}
+  const airborne=P.y>.05,airTarget=airborne?sp*.62:sp;
+  let tx=(rx*ix+fx_*iy)*airTarget,tz=(rz*ix+fz_*iy)*airTarget;
   if(S.roll>0){S.roll-=dt;tx=S.rv[0]*17;tz=S.rv[1]*17}
-  P.vx+=(tx-P.vx)*Math.min(1,dt*(S.roll>0?30:airAccel));P.vz+=(tz-P.vz)*Math.min(1,dt*(S.roll>0?30:airAccel));
+  const ax=tx-P.vx,az=tz-P.vz,delta=Math.hypot(ax,az),accel=S.roll>0?140:airborne?17:(Math.hypot(ix,iy)>.01?54:34),maxDelta=accel*dt;
+  if(delta>maxDelta&&delta>0){P.vx+=ax/delta*maxDelta;P.vz+=az/delta*maxDelta}else{P.vx=tx;P.vz=tz}
   const ox=P.x,oz=P.z;P.x+=P.vx*dt;P.z+=P.vz*dt;const dvOn=S.dv&&S.dv.t>0;
   if(dvOn){S.dv.t-=dt;P.x+=S.dv.x*dt;P.z+=S.dv.z*dt;for(const e of enemies)if(!e.dead&&!S.dv.h.has(e)&&Math.hypot(e.x-P.x,e.z-P.z)<2.2+e.s){S.dv.h.add(e);dmg(e,S.dv.a);if(S.dv.b)e.burn=S.dv.b}}
   if(shiftLock&&S.roll<=0&&!dvOn){const ta=yaw+Math.PI;let df=ta-P.face;df=Math.atan2(Math.sin(df),Math.cos(df));P.face+=df*Math.min(1,dt*18)}else if(Math.hypot(tx,tz)>.6&&S.roll<=0&&!dvOn){const ta=Math.atan2(tx,tz);let df=ta-P.face;df=Math.atan2(Math.sin(df),Math.cos(df));P.face+=df*Math.min(1,dt*16)}
-  if(jumpReq){const jumpScale=Math.max(.5,Math.min(2.5,window.MOONBLADE_JUMP_MULTIPLIER||1));if(P.y<=.02){P.vy=14.0*jumpScale;P.jumpCount=1}else if((P.jumpCount||0)<2){P.vy=13.6*jumpScale;P.jumpCount=2;fx(P.x,P.z,'#b9eaff',1.1)}jumpReq=false}
+  if(jumpReq){const jumpScale=Math.max(.5,Math.min(2.5,window.MOONBLADE_JUMP_MULTIPLIER||1));if(P.y<=.02){P.vy=24.25*jumpScale;P.jumpCount=1}else if((P.jumpCount||0)<2){P.vy=23.56*jumpScale;P.jumpCount=2;fx(P.x,P.z,'#b9eaff',1.1)}jumpReq=false}
   const prevJumpY=P.y,prevGroundY=gh(ox,oz);
-  P.vy-=32*dt*(P.vy<0?2:1);P.y=Math.max(0,P.y+P.vy*dt);if(P.y===0&&P.vy<0){P.vy=0;P.jumpCount=0}
+  let physicsLeft=dt;while(physicsLeft>0){const step=Math.min(physicsLeft,1/120);P.vy-=96*step*(P.vy<0?2:1);P.y+=P.vy*step;physicsLeft-=step;if(P.y<=0){P.y=0;if(P.vy<0){P.vy=0;P.jumpCount=0}break}}
   const playerGroundY=gh(P.x,P.z),playerWorldFeet=playerGroundY+P.y,previousWorldFeet=prevGroundY+prevJumpY;
   for(const s of SOL){
    if(s.h&&area>0)continue;
    if(s.halfW!=null&&s.halfD!=null){
-    const dx=P.x-s.x,dz=P.z-s.z,adx=Math.abs(dx),adz=Math.abs(dz);
+    const wx=P.x-s.x,wz=P.z-s.z,rot=s.rotation||0,dx=wx*Math.cos(rot)-wz*Math.sin(rot),dz=wx*Math.sin(rot)+wz*Math.cos(rot),adx=Math.abs(dx),adz=Math.abs(dz);
     const wallW=s.halfW||s.r||1,wallD=s.halfD||s.r||1,roofW=s.roofHalfW||wallW,roofD=s.roofHalfD||wallD;
     const px=Math.max(wallW,roofW)+.4,pz=Math.max(wallD,roofD)+.4;
     if(adx<px&&adz<pz){
@@ -2095,11 +2098,11 @@ function loop(now){
       if(crossedDown||restingOnRoof){P.y=Math.max(0,roofWorldY-playerGroundY);P.vy=0;P.jumpCount=0}
       else if(inWall&&playerWorldFeet<roofWorldY-.35){
        const pushX=wallW+.4-adx,pushZ=wallD+.4-adz;
-       if(pushX<pushZ)P.x=s.x+Math.sign(dx||1)*(wallW+.4);else P.z=s.z+Math.sign(dz||1)*(wallD+.4);
+       const lx=pushX<pushZ?Math.sign(dx||1)*(wallW+.4):dx,lz=pushX<pushZ?dz:Math.sign(dz||1)*(wallD+.4),rr=s.rotation||0;P.x=s.x+lx*Math.cos(rr)+lz*Math.sin(rr);P.z=s.z-lx*Math.sin(rr)+lz*Math.cos(rr);
       }
      }else if(inWall){
       const pushX=wallW+.4-adx,pushZ=wallD+.4-adz;
-      if(pushX<pushZ)P.x=s.x+Math.sign(dx||1)*(wallW+.4);else P.z=s.z+Math.sign(dz||1)*(wallD+.4);
+      const lx=pushX<pushZ?Math.sign(dx||1)*(wallW+.4):dx,lz=pushX<pushZ?dz:Math.sign(dz||1)*(wallD+.4),rr=s.rotation||0;P.x=s.x+lx*Math.cos(rr)+lz*Math.sin(rr);P.z=s.z-lx*Math.sin(rr)+lz*Math.cos(rr);
      }
     }
    }else{
@@ -2112,13 +2115,8 @@ function loop(now){
   const runSpeed=Math.hypot(P.vx,P.vz);
   if(P.y<.08&&runSpeed>4.1){
    moonbladeDustClock-=dt;
-   if(moonbladeDustClock<=0){
-    moonbladeDustClock=.105;
-    const backX=-P.vx/(runSpeed||1),backZ=-P.vz/(runSpeed||1);
-    const region=zoneOf(P.x,P.z),dustColor=([8,9,12].includes(region)?'#b9c0c2':[7,13,14].includes(region)?'#c8b99c':'#a88b6c');
-    const mat=new THREE.MeshBasicMaterial({color:dustColor,transparent:true,opacity:.34,depthWrite:false});
-    const puff=new THREE.Mesh(moonbladeDustGeo,mat);puff.position.set(P.x+backX*.42+(Math.random()-.5)*.3,gh(P.x,P.z)+.12,P.z+backZ*.42+(Math.random()-.5)*.3);
-    const sc=.65+Math.random()*.55;puff.scale.set(sc,.55*sc,sc);scene.add(puff);moonbladeDust.push({mesh:puff,life:.48,max:.48,vx:backX*(.45+Math.random()*.35),vz:backZ*(.45+Math.random()*.35)});
+   if(moonbladeDustClock<=0){moonbladeDustClock=.065;const backX=-P.vx/(runSpeed||1),backZ=-P.vz/(runSpeed||1),region=zoneOf(P.x,P.z),dustColor=([8,9,12].includes(region)?'#b9c0c2':[7,13,14].includes(region)?'#c8b99c':'#a88b6c');
+    for(let puffIndex=0;puffIndex<2;puffIndex++){const mat=new THREE.MeshBasicMaterial({color:dustColor,transparent:true,opacity:.5,depthWrite:false}),side=puffIndex?1:-1,spread=(Math.random()-.5)*.48,puff=new THREE.Mesh(moonbladeDustGeo,mat);puff.position.set(P.x+backX*.48+side*backZ*.22+spread,gh(P.x,P.z)+.1,P.z+backZ*.48-side*backX*.22+spread);const sc=.85+Math.random()*.65;puff.scale.set(sc,.62*sc,sc);scene.add(puff);moonbladeDust.push({mesh:puff,life:.62,max:.62,vx:backX*(.75+Math.random()*.5),vz:backZ*(.75+Math.random()*.5)})}
    }
   }else moonbladeDustClock=0;
   for(let i=moonbladeDust.length-1;i>=0;i--){
@@ -2188,7 +2186,7 @@ function loop(now){
  // the player rig is a direct scene child, so its X/Z must use that same scale.
  const renderWorldScale=window.MOONBLADE_WORLD_SCALE||1;
  m.position.set(P.x*renderWorldScale,GY+P.y,P.z*renderWorldScale);m.rotation.y=P.face+(m.userData.spin||0);
- m.userData.air=P.y>.05;m.userData.vy=P.vy;
+ m.userData.air=P.y>.05;m.userData.vy=P.vy;m.userData.sprinting=!!K.shift&&performance.now()-(window.MOONBLADE_SHIFT_DOWN||0)>.18*1000;
  {const U_=m.userData,d=U_.dr;if(d){d.t+=dt;if(!d.sw&&d.t>(d.d>0?.28:.4)){d.sw=true;holdSword(m,d.d>0);if(d.d<0)sfx('clink')}if(d.t>=.55){U_.dr=null;U_.drawn=d.d>0;if(d.d>0&&S.pend){const f=S.pend;S.pend=null;f()}}}else if(U_.drawn&&!U_.hold&&performance.now()-S.lastC>4500&&!enemies.some(e=>!e.dead&&e.alert&&Math.hypot(e.x-P.x,e.z-P.z)<18))beginSheath(m)}
  const mv_=S.mv,dr_=m.userData.dr,mode=S.roll>0?'roll':dr_?(dr_.d>0?'draw':'sheath'):S.ult>0?'ult':mv_?mv_.p:S.sk>0?'skill':S.at>0?'atk':S.hurtT>0?'hurt':'run';
  pose(m,T,k,mode,mode==='roll'?1-S.roll/.3:dr_?dr_.t/.55:mv_&&S.ult<=0?mv_.t/mv_.dur:mode==='atk'?1-S.at/S.aT:mode==='skill'?1-S.sk/.5:mode==='hurt'?1-S.hurtT/.35:0,S.c);
