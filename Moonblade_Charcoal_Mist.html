@@ -317,7 +317,7 @@ const ROAD1=curve([[0,0],[120,20],[260,45],[420,20],[560,-80]],95),
  MOUNTAIN_ROAD=curve([[980,560],[1000,620],[1025,690],[1030,760],[1020,850]],72),
  FOOT=curve([[0,0],[-55,18],[-105,35],[-160,45]],30),
  RIV1=curve([[-1120,-300],[-900,-180],[-700,-60],[-480,80],[-260,220],[0,350],[240,420],[520,420],[760,360]],100),
- RIV2=curve([[700,-1000],[620,-800],[520,-600],[420,-400],[300,-220],[160,-80],[0,0],[-120,160],[-220,340]],90),
+ RIV2=curve([[700,-1000],[620,-800],[520,-600],[420,-400],[300,-220],[250,-120],[350,-40],[520,20],[650,150],[650,300],[520,420],[240,420]],90),
  RIV3=curve([[-360,250],[-300,220],[-240,175],[-170,125],[-95,55],[0,-15],[90,-55],[180,-80]],78);
 const PON=[{x:-360,z:250,r:24,d:4.2,c:'#3f8fc0'},{x:430,z:420,r:30,d:4.8,c:'#3f8fc0'},{x:-900,z:-180,r:18,d:3.8,c:'#bfe6f4'},{x:180,z:-80,r:14,d:3.8,c:'#3f8fc0'},{x:720,z:-400,r:20,d:4.6,c:'#3f8fc0'}];
 const RIFTG=[],RL=[{x:-760,z:-850},{x:-900,z:-180},{x:650,z:-560},{x:-620,z:120},{x:-300,z:700},{x:520,z:620},{x:0,z:820},{x:500,z:180},{x:980,z:560},{x:280,z:-1220}],PL=[[0,0,28,42],[-560,-520,22,36],[-760,420,22,36],[-420,520,22,36],[560,-80,22,36],[-620,120,22,36],[360,40,22,36],[0,820,22,36],[620,-520,22,36],[520,620,22,36],[-900,900,22,36],[-1040,520,22,36],...RL.map(c=>[c.x,c.z,18,26])];
@@ -467,13 +467,15 @@ function regionalHouse(x,z,roof,scale=1){
  // Broad tiled eaves and raised corner tips.
  mesh(new THREE.BoxGeometry(7.4*scale,.38*scale,7.0*scale),tile,0,4.05*scale,0,g);
  mesh(new THREE.BoxGeometry(6.8*scale,.32*scale,6.4*scale),darkWood,0,4.28*scale,0,g);
+ // Layered eave fascia and exposed rafter ends give the roof a finished Japanese joinery profile.
+ [-1,1].forEach(side=>{mesh(new THREE.BoxGeometry(7.55*scale,.16*scale,.18*scale),darkWood,0,4.22*scale,side*3.42*scale,g);for(let q=-2;q<=2;q++)mesh(new THREE.BoxGeometry(.12*scale,.16*scale,.72*scale),wood,q*1.35*scale,4.18*scale,side*3.38*scale,g)});
  const top=mesh(new THREE.ConeGeometry(4.55*scale,1.7*scale,4),tile,0,4.95*scale,0,g);top.rotation.y=Math.PI/4;
  [-1,1].forEach(xx=>[-1,1].forEach(zz=>{const tip=mesh(new THREE.BoxGeometry(.24*scale,.24*scale,1.4*scale),tile,xx*3.25*scale,4.18*scale,zz*3.0*scale,g);tip.rotation.y=xx*zz*.18;tip.rotation.z=-xx*.08}));
  // Hanging entrance lantern.
  mesh(new THREE.BoxGeometry(.48*scale,.62*scale,.48*scale),'#d89a4b',0,2.65*scale,3.05*scale,g);
  if(scale>1){mesh(new THREE.BoxGeometry(4.6*scale,2.6*scale,4.4*scale),'#e8dfcf',0,5.9*scale,0,g);mesh(new THREE.BoxGeometry(6.2*scale,.35*scale,6.0*scale),tile,0,7.25*scale,0,g);const cap=mesh(new THREE.ConeGeometry(3.7*scale,1.25*scale,4),tile,0,8.0*scale,0,g);cap.rotation.y=Math.PI/4;}
  const twoStorey=scale>1;
- SOL.push({x,z,halfW:3.75*scale,halfD:3.55*scale,roofHalfW:3.75*scale,roofHalfD:3.55*scale,baseY:y,roofBaseY:(twoStorey?7.425:4.24)*scale,roofPeakY:(twoStorey?8.625:5.8)*scale,roofRadius:6.44*scale,kind:'building'});
+ SOL.push({x,z,halfW:3.75*scale,halfD:3.55*scale,roofHalfW:3.75*scale,roofHalfD:3.55*scale,baseY:y,roofBaseY:(twoStorey?7.425:4.24)*scale,roofPeakY:(twoStorey?8.625:5.8)*scale,roofRadius:6.44*scale,roofShape:'pyramid',kind:'building'});
 }
 function regionalSettlement(name,x,z,roof,layout=0){
  const offsets=layout===0?[[0,0],[-11,2],[10,4],[-5,13],[7,-11]]:layout===1?[[0,0],[-12,-5],[11,-7],[-4,12],[12,12],[0,-15]]:[[0,0],[-10,0],[10,0],[-5,12],[6,-12]];
@@ -1145,8 +1147,8 @@ function pose(g,T,k,st,t,c){
  if(br>.02){A[0].rotation.z+=br*.6;A[1].rotation.z-=br*.6;L[0].rotation.x-=br*.5;L[1].rotation.x+=br*.2;L[0].s.rotation.x+=br*.4;L[1].s.rotation.x+=br*.3}
  // airborne blend (running -> jumping): tucked knees, lead leg forward, free arm up, sword arm stays back
  const w=U.ab;
- if(w>.02){const vy=U.vy||0,up=cl(vy/9,0,1),fl=cl(-vy/9,0,1);
-  L[0].rotation.x=lp(L[0].rotation.x,-(.7+.5*run)*(1-fl*.4),w);L[1].rotation.x=lp(L[1].rotation.x,.5*(1-fl*.7),w);
+ if(w>.02){const vy=U.vy||0,up=cl(vy/9,0,1),fl=cl(-vy/9,0,1);U.airPhase=(U.airPhase||0)+FDT*(7+Math.min(1,k)*2);const airStride=Math.sin(U.airPhase)*.24*Math.min(1,k*1.4);
+  L[0].rotation.x=lp(L[0].rotation.x,-(.7+.5*run)*(1-fl*.4)+airStride,w);L[1].rotation.x=lp(L[1].rotation.x,.5*(1-fl*.7)-airStride,w);
   L[0].s.rotation.x=lp(L[0].s.rotation.x,1.25*(1-fl*.75)+.1,w);L[1].s.rotation.x=lp(L[1].s.rotation.x,1.6*(1-fl*.4),w);
   L[0].fo.rotation.x=lp(L[0].fo.rotation.x,.5*up-.4*fl,w);L[1].fo.rotation.x=lp(L[1].fo.rotation.x,.7*up,w);
   A[0].rotation.x=lp(A[0].rotation.x,-1.7+.5*fl,w);A[0].f.rotation.x=lp(A[0].f.rotation.x,-.9,w);
@@ -2063,41 +2065,41 @@ function loop(now){
   const l=Math.hypot(ix,iy);if(l>1){ix/=l;iy/=l}
   const fx_=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);
   let sp=h.spd*(1+.04*S.stats.spd)*(RACE_DATA[S.race]?.speed||1)*(S.at>0&&!h.ranged?.55:1);if(S.dash>0){S.dash-=dt;sp=24}
-  let tx=(rx*ix+fx_*iy)*sp,tz=(rz*ix+fz*iy)*sp;
+  const airborne=P.y>.05,airTarget=airborne?sp*.66:sp,airAccel=airborne?4.2:14;
+  let tx=(rx*ix+fx_*iy)*airTarget,tz=(rz*ix+fz*iy)*airTarget;
   if(S.roll>0){S.roll-=dt;tx=S.rv[0]*17;tz=S.rv[1]*17}
-  P.vx+=(tx-P.vx)*Math.min(1,dt*(S.roll>0?30:14));P.vz+=(tz-P.vz)*Math.min(1,dt*(S.roll>0?30:14));
+  P.vx+=(tx-P.vx)*Math.min(1,dt*(S.roll>0?30:airAccel));P.vz+=(tz-P.vz)*Math.min(1,dt*(S.roll>0?30:airAccel));
   const ox=P.x,oz=P.z;P.x+=P.vx*dt;P.z+=P.vz*dt;const dvOn=S.dv&&S.dv.t>0;
   if(dvOn){S.dv.t-=dt;P.x+=S.dv.x*dt;P.z+=S.dv.z*dt;for(const e of enemies)if(!e.dead&&!S.dv.h.has(e)&&Math.hypot(e.x-P.x,e.z-P.z)<2.2+e.s){S.dv.h.add(e);dmg(e,S.dv.a);if(S.dv.b)e.burn=S.dv.b}}
   if(shiftLock&&S.roll<=0&&!dvOn){const ta=yaw+Math.PI;let df=ta-P.face;df=Math.atan2(Math.sin(df),Math.cos(df));P.face+=df*Math.min(1,dt*18)}else if(Math.hypot(tx,tz)>.6&&S.roll<=0&&!dvOn){const ta=Math.atan2(tx,tz);let df=ta-P.face;df=Math.atan2(Math.sin(df),Math.cos(df));P.face+=df*Math.min(1,dt*16)}
-  if(jumpReq){if(P.y<=.02){P.vy=13.2;P.jumpCount=1}else if((P.jumpCount||0)<2){P.vy=12.6;P.jumpCount=2;fx(P.x,P.z,'#b9eaff',1.1)}jumpReq=false}
+  if(jumpReq){const jumpScale=Math.max(.5,Math.min(2.5,window.MOONBLADE_JUMP_MULTIPLIER||1));if(P.y<=.02){P.vy=14.0*jumpScale;P.jumpCount=1}else if((P.jumpCount||0)<2){P.vy=13.6*jumpScale;P.jumpCount=2;fx(P.x,P.z,'#b9eaff',1.1)}jumpReq=false}
   const prevJumpY=P.y,prevGroundY=gh(ox,oz);
-  P.vy-=30*dt*(P.vy<0?2:1);P.y=Math.max(0,P.y+P.vy*dt);if(P.y===0&&P.vy<0){P.vy=0;P.jumpCount=0}
+  P.vy-=32*dt*(P.vy<0?2:1);P.y=Math.max(0,P.y+P.vy*dt);if(P.y===0&&P.vy<0){P.vy=0;P.jumpCount=0}
   const playerGroundY=gh(P.x,P.z),playerWorldFeet=playerGroundY+P.y,previousWorldFeet=prevGroundY+prevJumpY;
   for(const s of SOL){
    if(s.h&&area>0)continue;
    if(s.halfW!=null&&s.halfD!=null){
-    const dx=P.x-s.x,dz=P.z-s.z,px=s.halfW+.4,pz=s.halfD+.4;
-    if(Math.abs(dx)<px&&Math.abs(dz)<pz){
-     if(s.kind==='building'&&s.roofPeakY!=null){
-      const adx=Math.abs(dx),adz=Math.abs(dz);
-      const eaveTop=s.roofBaseY;
-      const slopeTop=s.roofPeakY-(s.roofPeakY-eaveTop)*Math.min(1,(adx+adz)/(s.roofRadius||6.44));
-      const roofLocalY=Math.max(eaveTop,slopeTop);
+    const dx=P.x-s.x,dz=P.z-s.z,adx=Math.abs(dx),adz=Math.abs(dz);
+    const wallW=s.halfW||s.r||1,wallD=s.halfD||s.r||1,roofW=s.roofHalfW||wallW,roofD=s.roofHalfD||wallD;
+    const px=Math.max(wallW,roofW)+.4,pz=Math.max(wallD,roofD)+.4;
+    if(adx<px&&adz<pz){
+     const inWall=adx<wallW+.4&&adz<wallD+.4;
+     const onRoof=s.kind==='building'&&s.roofPeakY!=null&&adx<=roofW&&adz<=roofD;
+     if(onRoof){
+      let roofLocalY;
+      if(s.roofShape==='gable')roofLocalY=s.roofPeakY-(s.roofPeakY-s.roofBaseY)*Math.min(1,adx/(roofW||1));
+      else roofLocalY=Math.max(s.roofBaseY,s.roofPeakY-(s.roofPeakY-s.roofBaseY)*Math.min(1,(adx+adz)/(s.roofRadius||6.44)));
       const roofWorldY=(s.baseY==null?gh(s.x,s.z):s.baseY)+roofLocalY;
-      const onRoof=adx<=(s.roofHalfW||s.halfW)&&adz<=(s.roofHalfD||s.halfD);
-      if(onRoof&&P.vy<=0&&previousWorldFeet>=roofWorldY-.38&&playerWorldFeet<=roofWorldY+.2){
-       P.y=Math.max(0,roofWorldY-playerGroundY);P.vy=0;P.jumpCount=0;
-      }else if(onRoof&&playerWorldFeet>=roofWorldY-.22){
-       // Stay supported by the actual sloped roof, not an imaginary flat roof plane.
-      }else{
-       const pushX=px-Math.abs(dx),pushZ=pz-Math.abs(dz);
-       if(pushX<pushZ)P.x=s.x+Math.sign(dx||1)*px;
-       else P.z=s.z+Math.sign(dz||1)*pz;
+      const crossedDown=P.vy<=0&&previousWorldFeet>=roofWorldY-.8&&playerWorldFeet<=roofWorldY+.32;
+      const restingOnRoof=P.vy<=0&&Math.abs(playerWorldFeet-roofWorldY)<=.48;
+      if(crossedDown||restingOnRoof){P.y=Math.max(0,roofWorldY-playerGroundY);P.vy=0;P.jumpCount=0}
+      else if(inWall&&playerWorldFeet<roofWorldY-.35){
+       const pushX=wallW+.4-adx,pushZ=wallD+.4-adz;
+       if(pushX<pushZ)P.x=s.x+Math.sign(dx||1)*(wallW+.4);else P.z=s.z+Math.sign(dz||1)*(wallD+.4);
       }
-     }else{
-      const pushX=px-Math.abs(dx),pushZ=pz-Math.abs(dz);
-      if(pushX<pushZ)P.x=s.x+Math.sign(dx||1)*px;
-      else P.z=s.z+Math.sign(dz||1)*pz;
+     }else if(inWall){
+      const pushX=wallW+.4-adx,pushZ=wallD+.4-adz;
+      if(pushX<pushZ)P.x=s.x+Math.sign(dx||1)*(wallW+.4);else P.z=s.z+Math.sign(dz||1)*(wallD+.4);
      }
     }
    }else{
@@ -2789,7 +2791,7 @@ const prev=ren.render;ren.render=(s,c)=>{if(s===scene){time.value=performance.no
 </script>
 <script>
 (()=>{
-const A={hp:0,str:1,spd:1,god:false,energy:false,cd:false};
+const A={hp:0,str:1,spd:1,jump:1,god:false,energy:false,cd:false};window.MOONBLADE_JUMP_MULTIPLIER=1;
 const base=CH.map(h=>h.spd),oDmg=dmg,oHurt=hurtP;
 dmg=(e,d)=>oDmg(e,d*A.str);
 hurtP=d=>{if(!A.god)oHurt(d)};
@@ -2797,7 +2799,7 @@ const box=document.createElement('div');
 box.style.cssText='position:fixed;left:10px;top:50%;transform:translateY(-50%);z-index:9999;background:#161326ee;color:#fff;font:14px sans-serif;padding:12px;border:1px solid #d9b56c;border-radius:8px;display:none;width:200px';
 const num=(k,label,v,step)=>`<label style="display:flex;justify-content:space-between;margin:6px 0">${label}<input data-k="${k}" type="number" min="${step}" step="${step}" value="${v}" style="width:70px"></label>`;
 const chk=(k,label)=>`<label style="display:block;margin:6px 0"><input data-k="${k}" type="checkbox"> ${label}</label>`;
-box.innerHTML='<b>Admin test panel</b>'+num('hp','Health',100,10)+num('str','Strength ×',1,.5)+num('spd','Speed ×',1,.25)+chk('god','No damage')+chk('energy','Infinite energy')+chk('cd','No cooldowns')+
+box.innerHTML='<b>Admin test panel</b>'+num('hp','Health',100,10)+num('str','Strength ×',1,.5)+num('spd','Speed ×',1,.25)+num('jump','Jump multiplier ×',1,.1)+chk('god','No damage')+chk('energy','Infinite energy')+chk('cd','No cooldowns')+
 '<button data-a="unlock">Unlock all moves</button> <button data-a="go">Go to objective</button> <button data-a="cave" style="display:block;width:100%;margin-top:7px;padding:7px;background:#263d32;color:#d9f3d1;border:1px solid #8abf79;border-radius:5px;cursor:pointer">Teleport to Great Maw Cave</button> <button data-a="skip">Skip stage</button>';
 const btn=document.createElement('button');btn.textContent='Admin';btn.style.cssText='position:fixed;left:10px;bottom:10px;z-index:9999;opacity:.7';
 document.body.append(box,btn);
@@ -2806,6 +2808,7 @@ addEventListener('keydown',e=>{if(e.code==='Backquote'){e.preventDefault();toggl
 for(const t of['keydown','keyup','mousedown','pointerdown','touchstart','click','wheel'])box.addEventListener(t,e=>{if(e.code!=='Backquote')e.stopPropagation()});
 box.addEventListener('change',e=>{const i=e.target,k=i.dataset.k;if(!k)return;
  A[k]=i.type==='checkbox'?i.checked:Math.max(0,+i.value||0)||(k==='hp'?100:1);
+ if(k==='jump'){A.jump=Math.max(.5,Math.min(2.5,A.jump));window.MOONBLADE_JUMP_MULTIPLIER=A.jump;i.value=A.jump}
  if(k==='spd')CH.forEach((h,j)=>h.spd=base[j]*A.spd);
  if(k==='hp')party.forEach(p=>p.max=p.hp=A.hp);i.blur()});
 box.addEventListener('click',e=>{const a=e.target.dataset.a;if(!a)return;e.target.blur();
@@ -3060,13 +3063,14 @@ setInterval(()=>{const c=$('cc');b.style.display=$('ov').style.display==='none'&
   box(g,stone,w+.7,.38,d+.7,0,.19,0);box(g,plaster,w,h*levels,d,0,.38+h*levels/2,0);
   for(let lv=0;lv<levels;lv++){const y=.42+lv*h;for(const sx of[-1,1])for(const sz of[-1,1])box(g,wood,.24,h+.12,.24,sx*(w/2-.13),y+h/2,sz*(d/2-.13));box(g,wood,w+.25,.19,.2,0,y+.16,d/2+.02);box(g,wood,w+.25,.19,.2,0,y+h-.15,d/2+.02);
    if(lv===0){box(g,dark,2.25,2.35,.16,0,y+1.18,d/2+.12);for(let j=-3;j<=3;j++)box(g,wood,.055,2.05,.05,j*.31,y+1.2,d/2+.23);for(const sx of[-1,1]){box(g,wood,1.25,1.25,.15,sx*2.55,y+2.0,d/2+.12);box(g,paper,1.02,1.03,.06,sx*2.55,y+2.0,d/2+.22)}}else{for(const sx of[-1,1]){box(g,wood,1.55,1.25,.14,sx*2,y+1.8,d/2+.12);box(g,paper,1.25,1.02,.06,sx*2,y+1.8,d/2+.22)}}}
-  const ry=.45+levels*h+.72,half=w*.64;box(g,roof,half*1.5,.42,d+1.8,-half*.34,ry+half*.17,0,.47);box(g,roof,half*1.5,.42,d+1.8,half*.34,ry+half*.17,0,-.47);box(g,wood,w+1.35,.2,d+1.35,0,ry-.3,0);
+  const ry=.45+levels*h+.72,half=w*.64,roofCY=ry+half*.02;box(g,roof,half*1.5,.42,d+1.8,-half*.34,roofCY,0,.25);box(g,roof,half*1.5,.42,d+1.8,half*.34,roofCY,0,-.25);box(g,wood,w+1.35,.2,d+1.35,0,ry-.3,0);box(g,roof,.28,.32,d+1.55,0,roofCY+half*.75*Math.sin(.25),0);
   if(shop){box(g,red,w*.84,.18,.35,0,2.8,d/2+.5);for(let i=-2;i<=2;i++)box(g,paper,.09,.8,.12,i*.72,2.38,d/2+.72);box(g,labelMat(['茶屋','道具屋','衣料','薬屋'][index%4]),3.5,1.05,.12,0,4.05,d/2+.5);box(g,wood,w*.9,.2,1.1,0,1.05,d/2+.62);for(let i=0;i<4;i++)box(g,wood,.55,.48,.55,-3.1+i*2.05,.68,d/2+1.3)}
   else{box(g,wood,1.8,2.2,.14,0,1.45,d/2+.16);for(let i=-1;i<=1;i++)box(g,paper,.42,1.65,.055,i*.52,1.45,d/2+.25)}
   box(g,wood,.7,.8,.7,-w*.42,2.35,d/2+.6);box(g,lantern,.48,.62,.48,-w*.42,2.35,d/2+.6);box(g,wood,.78,.12,.78,-w*.42,2.72,d/2+.6);
   if(levels>1)box(g,wood,w*.7,.14,1.1,0,4.0,d/2+.55);
-  // Solid footprint matches the building's actual wall/foundation outline.
-  SOL.push({x,z,halfW:w/2+.45,halfD:d/2+.45,kind:'building'});return g};
+  // Wall footprint and matching sloped gable-roof support surface.
+  const roofBaseY=roofCY-half*.75*Math.sin(.25)+.21,roofPeakY=roofCY+half*.75*Math.sin(.25)+.21;
+  SOL.push({x,z,halfW:w/2+.45,halfD:d/2+.45,roofHalfW:half*1.09,roofHalfD:(d+1.8)/2,baseY:gh(x,z),roofBaseY,roofPeakY,roofShape:'gable',kind:'building'});return g};
  const roadMat=new T.MeshStandardMaterial({color:'#77746b',roughness:1});
  for(let z=48;z<116;z+=2.5){const x=Math.sin(z*.045)*1.15;box(root,roadMat,7.8,.11,2.35,x,gh(x,z)+.07,z)}
  const homes=[[-35,57],[-35,78],[-35,99],[35,57],[35,78],[35,99],[-24,112],[24,112]];homes.forEach((p,i)=>building(p[0],p[1],'home',i));
