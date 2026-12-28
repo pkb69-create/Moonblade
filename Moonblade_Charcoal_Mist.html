@@ -127,7 +127,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .statLine{display:flex;justify-content:space-between;color:#aebdca;margin:5px 0 3px;letter-spacing:.08em}.statLine b{color:#fff;font-variant-numeric:tabular-nums}
 .statTrack,.xpTrack{height:7px;background:#25303b;border-radius:8px;overflow:hidden;border:1px solid #ffffff1c}
 .statTrack i,.xpTrack i{display:block;height:100%;width:100%;border-radius:8px;transition:width .15s}
-.hpTrack i{background:linear-gradient(90deg,#b72e43,#ff6872)}.energyTrack i{background:linear-gradient(90deg,#2879d8,#69d6ff)}
+.hpTrack i{background:linear-gradient(90deg,#b72e43,#ff6872)}.energyTrack i{background:linear-gradient(90deg,#b47b35,#f4d17a)}
 #hudAtk{color:#ffd88a!important}#hudStyle{color:#9edcff!important;font-size:9px}
 .xpTrack{height:4px;margin-top:8px}.xpTrack i{background:linear-gradient(90deg,#8e64df,#e0a5ff)}
 #combatStats small{display:block;text-align:right;color:#8f9baa;font-size:8px;margin-top:3px}
@@ -189,7 +189,7 @@ addEventListener('load',()=>{if(!window.THREE||!document.getElementById('mm'))re
 })();
 </script>
 
-<div id="top" class="t"></div><section id="miniMap" aria-label="World map"><div class="mapHead"><b>WORLD MAP</b><span id="mapZone">VILLAGE</span></div><canvas id="mapCanvas" width="220" height="220"></canvas><div class="mapLegend"><span><i class="youDot"></i>You</span><span><i class="goalDot"></i>Objective</span></div></section><section id="combatStats" aria-label="Hunter stats"><div class="statsHead"><b>HUNTER STATUS</b><span id="hudLevel">LV 1</span></div><div class="statLine"><span>HP</span><b id="hudHpText">180 / 180</b></div><div class="statTrack hpTrack"><i id="hudHp"></i></div><div class="statLine"><span>ENERGY</span><b id="hudEnergyText">100 / 100</b></div><div class="statTrack energyTrack"><i id="hudEnergy"></i></div><div class="statLine"><span>ATTACK</span><b id="hudAtk">11</b></div><div class="statLine"><span>STYLE</span><b id="hudStyle">UNTRAINED</b></div><div class="xpTrack"><i id="hudXp"></i></div><small id="hudXpText">XP 0 / 30</small></section>
+<div id="top" class="t"></div><section id="miniMap" aria-label="World map"><div class="mapHead"><b>WORLD MAP</b><span id="mapZone">VILLAGE</span></div><canvas id="mapCanvas" width="220" height="220"></canvas><div class="mapLegend"><span><i class="youDot"></i>You</span><span><i class="goalDot"></i>Objective</span></div></section><section id="combatStats" aria-label="Hunter stats"><div class="statsHead"><b>HUNTER STATUS</b><span id="hudLevel">LV 1</span></div><div class="statLine"><span>HP</span><b id="hudHpText">180 / 180</b></div><div class="statTrack hpTrack"><i id="hudHp"></i></div><div class="statLine"><span>STAMINA</span><b id="hudEnergyText">100 / 100</b></div><div class="statTrack energyTrack"><i id="hudEnergy"></i></div><div class="statLine"><span>ATTACK</span><b id="hudAtk">11</b></div><div class="statLine"><span>STYLE</span><b id="hudStyle">UNTRAINED</b></div><div class="xpTrack"><i id="hudXp"></i></div><small id="hudXpText">XP 0 / 30</small></section>
 <div id="boss" class="t"><span id="bn"></span><div><div id="bf"></div></div></div>
 <div id="party"></div>
 <div id="help" class="t">WASD move &middot; Space jump &middot; Shift dodge &middot; J / click attack (3-hit combo) · H fists/sword stance · O graphics &middot; Z X C V B N M breathing techniques (after learning a style) &middot; G draw/sheathe sword &middot; I status &middot; K style skill &middot; R style burst &middot; F talk &middot; move mouse to look · right-drag also works · ; shift-lock toggle &middot; O settings &middot; L bloodline</div>
@@ -624,7 +624,7 @@ function rig(o){
  if(o.wp==='sword'){
   const sw_=G(0,0,0);U.sw=sw_;B(.075,.34,.09,'#171923',0,-.15,0,sw_);B(.09,.06,.15,'#c9a227',0,.02,0,sw_);
   B(.045,1.35,.08,'#e6edf5',0,.72,0,sw_);B(.018,1.2,.02,'#fff',-.02,.72,.05,sw_);
-  U.saya=G(-.37,.18,.02,U.torso);B(.09,1.05,.12,'#17101b',0,.52,0,U.saya);B(.13,.07,.15,'#c9a227',0,.08,0,U.saya);holdSword(g,false);
+  U.saya=G(-.43,-.30,.34,U.torso);U.saya.rotation.z=Math.PI/3;B(.09,1.05,.12,'#17101b',0,.52,0,U.saya);B(.13,.07,.15,'#c9a227',0,.08,0,U.saya);holdSword(g,false);
  }
  if(o.wp==='staff'){B(.08,1.9,.08,'#8a5a2a',0,-.65,.1,f);Sp(.18,o.orb||'#fff',0,-1.65,.1,f)}
  if(o.wp==='club'){B(.32,1.25,.32,'#5a3a2a',0,-.72,.12,f);B(.42,.25,.42,'#3a2a20',0,-1.38,.12,f)}
@@ -941,7 +941,7 @@ const CDT=CH.map(()=>Array(7).fill(0));let flds=[];
 function doMove(i){
  if(creator.style==='Untrained'){banner('Find a Breathing Master to learn your first style.');return}
  const m=MV[activeMoveSet]?.[i];if(!m||S.talk||over||party[S.cur].hp<=0||CDT[0][i]>0||S.roll>0)return;if(i>=S.unl){banner('Locked. Keep progressing the story.');return}if(needSword(()=>doMove(i)))return;
- {const cost=Math.round(10+m.cd*2.2);if(S.nrg<cost){banner('[SYSTEM] Not enough energy ('+cost+')');return}S.nrg-=cost}
+ {const cost=Math.round(10+m.cd*2.2);if(S.nrg<cost){banner('[SYSTEM] Not enough stamina ('+cost+')');return}S.nrg-=cost}
  CDT[0][i]=m.cd;S.at=0;S.lastC=performance.now();S.mv={p:m.p,t:0,dur:m.k==='multi'?m.hits*m.gap+.3:.55};
  const h=hero(),a=h.atk*pm()*m.d,f=[Math.sin(P.face),Math.cos(P.face)];
  const hit=(x,z,r,fn)=>{for(const e of enemies)if(!e.dead&&Math.hypot(e.x-x,e.z-z)<r+e.s)fn(e)};
@@ -1050,7 +1050,7 @@ function updateCombatHud(){
  $('hudXpText').textContent='XP '+S.xp+' / '+xpNeed;$('hudXp').style.width=Math.min(100,100*S.xp/xpNeed)+'%';
 }
 
-function ui(){mvUI();const hudOn=S.stage>=0&&!over;$('miniMap').style.display=hudOn?'block':'none';$('combatStats').style.display=hudOn?'block':'none';if(hudOn){drawMiniMap();updateCombatHud()}$('nrgt').textContent='ENERGY '+Math.round(S.nrg)+' / '+S.nrgMax;
+function ui(){mvUI();const hudOn=S.stage>=0&&!over;$('miniMap').style.display=hudOn?'block':'none';$('combatStats').style.display=hudOn?'block':'none';if(hudOn){drawMiniMap();updateCombatHud()}$('nrgt').textContent='STAMINA '+Math.round(S.nrg)+' / '+S.nrgMax;
  pc.forEach((d,i)=>{if(!party[i]){d.style.display='none';return}d.style.display='none'});
  const need=S.stage===1?8:S.stage===11?10:6;let o=S.stage===10?'Reach the Mugen Train station':S.stage===11?'Mugen Train: clear the demon attack ('+S.kills+' / 10)':S.stage>=12?RO():OBJ[S.stage]+([1,4,7].includes(S.stage)?S.kills+' / '+need:'');if(S.demonPath)o=S.stage===20?'Demon Path: find the Infinity Castle':S.stage===21?'Infinity Castle: defeat the challengers ('+S.kills+' / 3)':S.stage===22?'Infinity Castle: defeat the executioner':'Demon Path: explore the Infinity Castle';
  $('top').innerHTML=(S.playerName?'<b>'+S.playerName+'</b> · ':'')+'Lv '+S.lvl+' &middot; XP '+S.xp+'/'+S.lvl*30+'<br>'+o+'<br>Skill: '+(S.skCD>0?S.skCD.toFixed(1)+'s':'ready (K)')+' &middot; '+(creator.style==='Untrained'?'Untrained':creator.style)+' Burst: '+Math.floor(S.en)+'%'+(S.en>=100?' (R)':'');
@@ -1601,7 +1601,7 @@ function ult(){
  if(['Wind','Stone','Beast'].includes(style))near(15,e=>{dmg(e,a*5);e.kx+=(e.x-P.x)*.5;e.kz+=(e.z-P.z)*.5});
  if(['Love','Serpent','Sound','Moon'].includes(style))near(15,e=>dmg(e,a*5.5));
 }
-function dodge(){if(S.rollCD>0||S.talk||over)return;if(S.nrg<15){banner('[SYSTEM] Not enough energy (15)');return}S.nrg-=15;S.roll=.3;S.rollCD=.9;S.inv=.4;S.rv=[Math.sin(P.face),Math.cos(P.face)]}
+function dodge(){if(S.rollCD>0||S.talk||over)return;if(S.nrg<15){banner('[SYSTEM] Not enough stamina (15)');return}S.nrg-=15;S.roll=0;S.dash=.16;S.rollCD=.9;S.inv=.24;}
 function tel(x,z,r,t,d){const m=mesh(new THREE.CircleGeometry(r,28),new THREE.MeshBasicMaterial({color:'#ff2233',transparent:true,opacity:.35}),x,gh(x,z)+.08,z);m.rotation.x=-Math.PI/2;tels.push({m,x,z,r,t,d})}
 // ---- input ----
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();K[k]=true;if(k===' ')e.preventDefault();if(e.repeat)return;if(k==='o'&&!over){showSettings();return}if(k==='alt'&&!over){e.preventDefault();setShiftLock(!shiftLock);return}if(k===';'&&!over){setShiftLock(!shiftLock);return}if(k==='l'&&!over){showMetaPanel();return}
@@ -1646,14 +1646,15 @@ function loop(now){
   let ix=(K.d?1:0)-(K.a?1:0)+jx,iy=(K.w?1:0)-(K.s?1:0)+jy;if(K.q)yaw+=dt*1.8;if(K.e)yaw-=dt*1.8;
   const l=Math.hypot(ix,iy);if(l>1){ix/=l;iy/=l}
   const fx_=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);
-  let sp=h.spd*(1+.04*S.stats.spd)*(RACE_DATA[S.race]?.speed||1)*(S.at>0&&!h.ranged?.55:1);if(S.dash>0){S.dash-=dt;sp=24}
+  let sp=h.spd*(1+.04*S.stats.spd)*(RACE_DATA[S.race]?.speed||1)*(S.at>0&&!h.ranged?.55:1);
   let tx=(rx*ix+fx_*iy)*sp,tz=(rz*ix+fz*iy)*sp;
+  if(S.dash>0){S.dash=Math.max(0,S.dash-dt);const burst=31;tx=Math.sin(P.face)*burst;tz=Math.cos(P.face)*burst}
   if(S.roll>0){S.roll-=dt;tx=S.rv[0]*17;tz=S.rv[1]*17}
-  P.vx+=(tx-P.vx)*Math.min(1,dt*(S.roll>0?30:14));P.vz+=(tz-P.vz)*Math.min(1,dt*(S.roll>0?30:14));
+  const accel=S.dash>0?58:(S.roll>0?30:14);P.vx+=(tx-P.vx)*Math.min(1,dt*accel);P.vz+=(tz-P.vz)*Math.min(1,dt*accel);
   const ox=P.x,oz=P.z;P.x+=P.vx*dt;P.z+=P.vz*dt;const dvOn=S.dv&&S.dv.t>0;
   if(dvOn){S.dv.t-=dt;P.x+=S.dv.x*dt;P.z+=S.dv.z*dt;for(const e of enemies)if(!e.dead&&!S.dv.h.has(e)&&Math.hypot(e.x-P.x,e.z-P.z)<2.2+e.s){S.dv.h.add(e);dmg(e,S.dv.a);if(S.dv.b)e.burn=S.dv.b}}
   if(shiftLock&&S.roll<=0&&!dvOn){const ta=yaw+Math.PI;let df=ta-P.face;df=Math.atan2(Math.sin(df),Math.cos(df));P.face+=df*Math.min(1,dt*18)}else if(Math.hypot(tx,tz)>.6&&S.roll<=0&&!dvOn){const ta=Math.atan2(tx,tz);let df=ta-P.face;df=Math.atan2(Math.sin(df),Math.cos(df));P.face+=df*Math.min(1,dt*16)}
-  if(jumpReq){if(P.y<=.02){P.vy=11;P.jumpCount=1}else if((P.jumpCount||0)<2){P.vy=10.2;P.jumpCount=2;fx(P.x,P.z,'#b9eaff',1.15)}jumpReq=false}P.vy-=30*dt;P.y=Math.max(0,P.y+P.vy*dt);if(P.y===0&&P.vy<0){P.vy=0;P.jumpCount=0}
+  if(jumpReq){if(P.y<=.02){P.vy=11;P.jumpCount=1}else if((P.jumpCount||0)<2){P.vy=9.5;P.jumpCount=2;fx(P.x,P.z,'#b9eaff',1.15)}jumpReq=false}P.vy-=30*dt;P.y=Math.max(0,P.y+P.vy*dt);if(P.y===0&&P.vy<0){P.vy=0;P.jumpCount=0}
   for(const s of SOL){if(s.h&&area>0)continue;const dx=P.x-s.x,dz=P.z-s.z,d=Math.hypot(dx,dz);if(d<s.r+.4){P.x=s.x+dx/d*(s.r+.4);P.z=s.z+dz/d*(s.r+.4)}}
   const rx0=P.x-WC.x,rz0=P.z-WC.z,rr=Math.hypot(rx0,rz0);if(rr>WR-4){P.x=WC.x+rx0*(WR-4)/rr;P.z=WC.z+rz0*(WR-4)/rr}
   if(P.y<gh(P.x,P.z)-gh(P.x,P.z)+.6&&!okMove(ox,oz,P.x,P.z)){if(okMove(ox,oz,P.x,oz))P.z=oz;else if(okMove(ox,oz,ox,P.z))P.x=ox;else{P.x=ox;P.z=oz}}
@@ -1719,7 +1720,7 @@ function loop(now){
  m.position.set(P.x*renderWorldScale,GY+P.y,P.z*renderWorldScale);m.rotation.y=P.face+(m.userData.spin||0);
  m.userData.air=P.y>.05;m.userData.vy=P.vy;
  {const U_=m.userData,d=U_.dr;if(d){d.t+=dt;if(!d.sw&&d.t>(d.d>0?.28:.4)){d.sw=true;holdSword(m,d.d>0);if(d.d<0)sfx('clink')}if(d.t>=.55){U_.dr=null;U_.drawn=d.d>0;if(d.d>0&&S.pend){const f=S.pend;S.pend=null;f()}}}else if(U_.drawn&&!U_.hold&&performance.now()-S.lastC>4500&&!enemies.some(e=>!e.dead&&e.alert&&Math.hypot(e.x-P.x,e.z-P.z)<18))beginSheath(m)}
- const mv_=S.mv,dr_=m.userData.dr,mode=S.roll>0?'roll':dr_?(dr_.d>0?'draw':'sheath'):S.ult>0?'ult':mv_?mv_.p:S.sk>0?'skill':S.at>0?'atk':S.hurtT>0?'hurt':'run';
+ const mv_=S.mv,dr_=m.userData.dr,mode=S.dash>0?'dash':S.roll>0?'roll':dr_?(dr_.d>0?'draw':'sheath'):S.ult>0?'ult':mv_?mv_.p:S.sk>0?'skill':S.at>0?'atk':S.hurtT>0?'hurt':'run';
  pose(m,T,k,mode,mode==='roll'?1-S.roll/.3:dr_?dr_.t/.55:mv_&&S.ult<=0?mv_.t/mv_.dur:mode==='atk'?1-S.at/S.aT:mode==='skill'?1-S.sk/.5:mode==='hurt'?1-S.hurtT/.35:0,S.c);
  m.visible=true;
  pose(elder,T,0,'run',0);elder.userData.arms[1].rotation.z=-.9-Math.sin(T*3)*.3;elder.rotation.y=Math.atan2(P.x,P.z+8);
@@ -2059,9 +2060,12 @@ const box=(g,m,w,h,d,x,y,z)=>mesh(new T3.BoxGeometry(w,h,d),m,x,y,z,g);
    o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;
  };
  const makeHouse=(x,z,w=8,d=8,levels=2,variant=0)=>{
-   const g=new T3.Group();g.position.set(x,gh(x,z),z);townRoot.add(g);
+   const cornerHeights=[gh(x-w*.48,z-d*.48),gh(x+w*.48,z-d*.48),gh(x-w*.48,z+d*.48),gh(x+w*.48,z+d*.48)];
+   const baseGround=Math.max(...cornerHeights),lowGround=Math.min(...cornerHeights),slopeDepth=Math.max(0,baseGround-lowGround);
+   const g=new T3.Group();g.position.set(x,baseGround,z);townRoot.add(g);
    const h=3.15, total=levels*h;
-   addBox(g,stone,w+.65,.42,d+.65,0,.22,0);
+   // A continuous stone plinth bridges uneven terrain so the timber walls never poke through the hillside.
+   addBox(g,stone,w+.65,.42+slopeDepth,d+.65,0,.22-slopeDepth/2,0);
    for(let lv=0;lv<levels;lv++){
      const y=.45+lv*h;
      addBox(g,lv===0?plasterWarm:plaster,w,h,d,0,y+h/2,0);
@@ -2155,7 +2159,7 @@ const box=(g,m,w,h,d,x,y,z)=>mesh(new T3.BoxGeometry(w,h,d),m,x,y,z,g);
 const rules={house(g,w,y,f){rules.floor(g,w,y);rules.roof(g,w,y+2.4,f===1);if(f>1)rules.house(g,w*.75,y+3,f-1)},
  floor(g,w,y){box(g,woodM,w,2.4,w*.7,0,y+1.2,0);[-1,1].forEach(a=>{[-1,1].forEach(b=>box(g,post,.25,2.5,.25,a*w/2,y+1.25,b*w*.35));box(g,glow,w*.22,.9,.08,a*w*.25,y+1.3,w*.355)})},
  roof(g,w,y,top){const r=mesh(new T3.ConeGeometry(w*.85,top?1.8:.9,4,1),roofM,0,y+(top?.9:.45),0,g);r.rotation.y=.785;r.scale.z=.75}};
-spots(7,22,60,6).forEach(([x,y,z],i)=>{const g=new T3.Group();g.position.set(x,y-.1,z);g.rotation.y=Math.atan2(ZN[0].x-x,ZN[0].z-z);scene.add(g);rules.house(g,5+R()*2,0,1+i%3);lamps.push(V(x,y+2,z))});
+spots(7,22,60,6).forEach(([x,y,z],i)=>{const g=new T3.Group();g.position.set(x,gh(x,z),z);g.rotation.y=Math.atan2(ZN[0].x-x,ZN[0].z-z);scene.add(g);rules.house(g,5+R()*2,0,1+i%3);lamps.push(V(x,gh(x,z)+2,z))});
 const lights=[0,1,2,3,4,5].map(()=>{const l=new T3.PointLight('#ff9a40',1,14,2);scene.add(l);return l});
 /* koi */
 const koi=[];water.filter(w=>w.geometry.type==='CircleGeometry').forEach(w=>{for(let i=0;i<7;i++){const g=new T3.Group(),m=M(['#ff6a20','#fff2e0','#e8302a'][i%3]);
@@ -2268,7 +2272,7 @@ const box=document.createElement('div');
 box.style.cssText='position:fixed;left:10px;top:50%;transform:translateY(-50%);z-index:9999;background:#161326ee;color:#fff;font:14px sans-serif;padding:12px;border:1px solid #d9b56c;border-radius:8px;display:none;width:200px';
 const num=(k,label,v,step)=>`<label style="display:flex;justify-content:space-between;margin:6px 0">${label}<input data-k="${k}" type="number" min="${step}" step="${step}" value="${v}" style="width:70px"></label>`;
 const chk=(k,label)=>`<label style="display:block;margin:6px 0"><input data-k="${k}" type="checkbox"> ${label}</label>`;
-box.innerHTML='<b>Admin test panel</b>'+num('hp','Health',100,10)+num('str','Strength ×',1,.5)+num('spd','Speed ×',1,.25)+chk('god','No damage')+chk('energy','Infinite energy')+chk('cd','No cooldowns')+
+box.innerHTML='<b>Admin test panel</b>'+num('hp','Health',100,10)+num('str','Strength ×',1,.5)+num('spd','Speed ×',1,.25)+chk('god','No damage')+chk('energy','Infinite stamina')+chk('cd','No cooldowns')+
 '<button data-a="unlock">Unlock all moves</button> <button data-a="go">Go to objective</button> <button data-a="skip">Skip stage</button>';
 const btn=document.createElement('button');btn.textContent='Admin';btn.style.cssText='position:fixed;left:10px;bottom:10px;z-index:9999;opacity:.7';
 document.body.append(box,btn);
