@@ -341,6 +341,12 @@ function hf(x,z){
  h+=gau(x,z,520,620,150,190,58)+gau(x,z,650,-560,180,210,42)+gau(x,z,280,-1220,160,180,48)+gau(x,z,-900,900,130,160,32)+gau(x,z,-760,420,100,130,22)+gau(x,z,-560,-520,90,130,24);
  // Larger mountain massifs: raised ridgelines with broad foothills, away from settlement centres.
  h+=gau(x,z,-1030,-430,125,155,82)+gau(x,z,-280,780,135,160,88)+gau(x,z,-360,-1120,125,150,92)+gau(x,z,520,805,180,205,86);
+ // Sharp escarpment shelves create unmistakable cliff faces instead of smooth dome-shaped hills.
+ const cliffA=Math.hypot(x+1030,z+430),cliffB=Math.hypot(x+280,z-780),cliffC=Math.hypot(x-520,z-805);
+ h+=31*(1-sm(48,56,cliffA))+36*(1-sm(52,61,cliffB))+29*(1-sm(58,68,cliffC));
+ // Slightly broken cliff rims keep the plateau edges from looking like perfect circles.
+ h+=2.8*Math.sin(Math.atan2(z+430,x+1030)*9)*(1-sm(43,57,cliffA));
+ h+=3.2*Math.sin(Math.atan2(z-780,x+280)*8)*(1-sm(47,62,cliffB));
  // Monumental Great Maw massif: broad foothills, a high central summit and two broken shoulders.
  h+=gau(x,z,1050,1065,235,285,172)+gau(x,z,875,1035,112,190,82)+gau(x,z,1195,1085,120,205,96)+gau(x,z,1045,1280,165,150,68);
  // Varied landforms beyond the named peaks: broken ridges, isolated rocky hills and rolling open country.
@@ -2061,21 +2067,28 @@ function loop(now){
   const ox=P.x,oz=P.z;P.x+=P.vx*dt;P.z+=P.vz*dt;const dvOn=S.dv&&S.dv.t>0;
   if(dvOn){S.dv.t-=dt;P.x+=S.dv.x*dt;P.z+=S.dv.z*dt;for(const e of enemies)if(!e.dead&&!S.dv.h.has(e)&&Math.hypot(e.x-P.x,e.z-P.z)<2.2+e.s){S.dv.h.add(e);dmg(e,S.dv.a);if(S.dv.b)e.burn=S.dv.b}}
   if(shiftLock&&S.roll<=0&&!dvOn){const ta=yaw+Math.PI;let df=ta-P.face;df=Math.atan2(Math.sin(df),Math.cos(df));P.face+=df*Math.min(1,dt*18)}else if(Math.hypot(tx,tz)>.6&&S.roll<=0&&!dvOn){const ta=Math.atan2(tx,tz);let df=ta-P.face;df=Math.atan2(Math.sin(df),Math.cos(df));P.face+=df*Math.min(1,dt*16)}
-  if(jumpReq){if(P.y<=.02){P.vy=16.5;P.jumpCount=1}else if((P.jumpCount||0)<2){P.vy=15.5;P.jumpCount=2;fx(P.x,P.z,'#b9eaff',1.45)}jumpReq=false}
-  const prevJumpY=P.y;
+  if(jumpReq){if(P.y<=.02){P.vy=19.5;P.jumpCount=1}else if((P.jumpCount||0)<2){P.vy=18.5;P.jumpCount=2;fx(P.x,P.z,'#b9eaff',1.55)}jumpReq=false}
+  const prevJumpY=P.y,prevGroundY=gh(ox,oz);
   P.vy-=30*dt;P.y=Math.max(0,P.y+P.vy*dt);if(P.y===0&&P.vy<0){P.vy=0;P.jumpCount=0}
+  const playerGroundY=gh(P.x,P.z),playerWorldFeet=playerGroundY+P.y,previousWorldFeet=prevGroundY+prevJumpY;
   for(const s of SOL){
    if(s.h&&area>0)continue;
    if(s.halfW!=null&&s.halfD!=null){
     const dx=P.x-s.x,dz=P.z-s.z,px=s.halfW+.4,pz=s.halfD+.4;
     if(Math.abs(dx)<px&&Math.abs(dz)<pz){
-     // Land on the roof when descending through its top surface.
-     if(s.kind==='building'&&s.topY!=null&&P.vy<=0&&prevJumpY>=s.topY-.12&&P.y<=s.topY){
-      P.y=s.topY;P.vy=0;P.jumpCount=0;
-     }else if(s.kind==='building'&&s.topY!=null&&P.y>=s.topY-.18){
-      // Above roof level: keep horizontal movement free so the player can stand and walk on it.
+     if(s.kind==='building'&&s.topY!=null){
+      const roofWorldY=(s.baseY==null?gh(s.x,s.z):s.baseY)+s.topY;
+      // Compare absolute world-space foot height, not the player's terrain-relative jump offset.
+      if(P.vy<=0&&previousWorldFeet>=roofWorldY-.42&&playerWorldFeet<=roofWorldY+.22){
+       P.y=Math.max(0,roofWorldY-playerGroundY);P.vy=0;P.jumpCount=0;
+      }else if(playerWorldFeet>=roofWorldY-.28){
+       // The player is above the roof plane: allow walking across the roof.
+      }else{
+       const pushX=px-Math.abs(dx),pushZ=pz-Math.abs(dz);
+       if(pushX<pushZ)P.x=s.x+Math.sign(dx||1)*px;
+       else P.z=s.z+Math.sign(dz||1)*pz;
+      }
      }else{
-      // Below the roofline, the footprint behaves as solid walls.
       const pushX=px-Math.abs(dx),pushZ=pz-Math.abs(dz);
       if(pushX<pushZ)P.x=s.x+Math.sign(dx||1)*px;
       else P.z=s.z+Math.sign(dz||1)*pz;
@@ -3069,6 +3082,91 @@ setInterval(()=>{const c=$('cc');b.style.display=$('ov').style.display==='none'&
  visual.onclick=()=>vp.style.display='block';vp.querySelector('#mbVClose').onclick=()=>vp.style.display='none';
  const post=window.MOONBLADE_POST_UNIFORMS;if(post){const saved=(()=>{try{return JSON.parse(localStorage.getItem('moonblade_visuals_v1')||'{}')}catch(e){return {}}})();post.dof.value=Number.isFinite(saved.dof)?saved.dof:.22;post.grade.value=Number.isFinite(saved.grade)?saved.grade:.72;const sync=()=>{post.dof.value=+vp.querySelector('#mbDof').value;post.grade.value=+vp.querySelector('#mbGrade').value;try{localStorage.setItem('moonblade_visuals_v1',JSON.stringify({dof:post.dof.value,grade:post.grade.value}))}catch(e){}};vp.querySelector('#mbDof').value=post.dof.value;vp.querySelector('#mbGrade').value=post.grade.value;vp.querySelector('#mbDof').oninput=sync;vp.querySelector('#mbGrade').oninput=sync}
  const syncVisibility=()=>{const game=$('ov')&&$('ov').style.display==='none';wallet.style.display=game?'block':'none';marketBtn.style.display=game?'block':'none';visual.style.display=game?'block':'none';if(!game){panel.style.display='none';vp.style.display='none'}};setInterval(syncVisibility,400);
+})();
+</script>
+
+
+<script>
+/* MOONBLADE LANDSCAPE PASS: proper riverbanks, Mount Sagiri waterfall and cliff detailing. */
+(()=>{
+ if(window.MOONBLADE_LANDSCAPE_PASS||typeof THREE==='undefined'||typeof gh!=='function'||typeof scene==='undefined')return;
+ window.MOONBLADE_LANDSCAPE_PASS=true;
+ const T=THREE;
+ const soil=new T.MeshStandardMaterial({color:'#756653',roughness:.98});
+ const gravel=new T.MeshStandardMaterial({color:'#aaa08e',roughness:1});
+ const rock=new T.MeshStandardMaterial({color:'#625f5c',roughness:.98});
+ const darkRock=new T.MeshStandardMaterial({color:'#393c40',roughness:1});
+ const moss=new T.MeshStandardMaterial({color:'#52684b',roughness:1});
+ // Broad, irregular gravel/earth shelves on both sides of every river ribbon.
+ function riverBank(path,side,width=5.4){
+  const pos=[],idx=[],inner=8.05,outer=inner+width;
+  for(let i=0;i<path.length;i++){
+   const a=path[Math.max(0,i-1)],b=path[Math.min(path.length-1,i+1)];
+   const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)||1,nx=-dz/len*side,nz=dx/len*side;
+   const x0=path[i][0]+nx*inner,z0=path[i][1]+nz*inner,x1=path[i][0]+nx*outer,z1=path[i][1]+nz*outer;
+   pos.push(x0,gh(x0,z0)+.18,z0,x1,gh(x1,z1)+.2,z1);
+   if(i<path.length-1){const k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2)}
+  }
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+  const m=new T.Mesh(g,soil);m.material.side=T.DoubleSide;m.receiveShadow=true;scene.add(m);
+  // Scattered river stones sit along the outer edge, not in the walking channel.
+  for(let i=3;i<path.length-2;i+=5){
+   const a=path[i-1],b=path[i+1],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)||1;
+   const nx=-dz/len*side,nz=dx/len*side;
+   for(let k=0;k<2;k++){
+    const off=outer+(k*1.35),x=path[i][0]+nx*off,z=path[i][1]+nz*off,r=.45+((i*7+k*11)%9)*.12;
+    const peb=new T.Mesh(new T.DodecahedronGeometry(r,0),k?gravel:rock);
+    peb.position.set(x,gh(x,z)+r*.24,z);peb.rotation.set(.2+(i%4)*.13,i*.71+k,.3);peb.scale.set(1.3,.65,.9);peb.castShadow=true;peb.receiveShadow=true;scene.add(peb);
+   }
+  }
+ }
+ [RIV1,RIV2,RIV3].forEach((path,i)=>{riverBank(path,-1,i===2?3.5:5.2);riverBank(path,1,i===2?3.5:5.2)});
+ // Mount Sagiri: a tall rock cleft with a vertical animated water curtain and plunge pool.
+ {
+  const x=0,z=-132,ground=gh(0,-120),poolY=WL+.28,topY=Math.max(ground+23,WL+28),height=topY-poolY;
+  const cliffMat=new T.MeshStandardMaterial({color:'#555b60',roughness:1,flatShading:true});
+  const wall=new T.Mesh(new T.BoxGeometry(27,height+3,4.5),cliffMat);
+  wall.position.set(x,(topY+poolY)/2,z-2.8);wall.castShadow=true;wall.receiveShadow=true;scene.add(wall);
+  // Broken stone shoulders frame the cascade and conceal the hard edges of the rock wall.
+  for(let side of [-1,1]){
+   for(let i=0;i<8;i++){
+    const w=2.2+(i%3)*.8,h=2.8+(i%4)*1.25;
+    const b=new T.Mesh(new T.DodecahedronGeometry(1.8+(i%3)*.35,1),i%3===0?darkRock:rock);
+    b.position.set(x+side*(10.2+(i%2)*1.5),poolY+2+i*height/8,z-1+(i%3)*.55);
+    b.scale.set(w,h,2.8);b.rotation.set(.15*i,.6*i,.12*side*i);b.castShadow=true;b.receiveShadow=true;scene.add(b);
+   }
+  }
+  const lip=new T.Mesh(new T.BoxGeometry(22,2.2,5.5),rock);lip.position.set(x,topY+.5,z);lip.rotation.z=.025;lip.castShadow=true;scene.add(lip);
+  const texCanvas=document.createElement('canvas');texCanvas.width=128;texCanvas.height=256;
+  const ctx=texCanvas.getContext('2d');ctx.fillStyle='#9edcf0';ctx.fillRect(0,0,128,256);
+  for(let i=0;i<90;i++){ctx.fillStyle='rgba(245,253,255,'+(.18+Math.random()*.55)+')';ctx.fillRect(Math.random()*126,Math.random()*256,1+Math.random()*4,14+Math.random()*70)}
+  const tex=new T.CanvasTexture(texCanvas);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(1,2.8);
+  const waterMat=new T.MeshBasicMaterial({map:tex,color:'#b8eaff',transparent:true,opacity:.88,side:T.DoubleSide,depthWrite:false});
+  const curtain=new T.Mesh(new T.PlaneGeometry(17.5,height,8,24),waterMat);
+  curtain.position.set(x,(topY+poolY)/2,z+.08);curtain.rotation.y=0;scene.add(curtain);
+  const pool=new T.Mesh(new T.CircleGeometry(12.5,48),new T.MeshStandardMaterial({color:'#3189ae',roughness:.2,metalness:.12,transparent:true,opacity:.88,side:T.DoubleSide}));
+  pool.rotation.x=-Math.PI/2;pool.position.set(x,poolY,z+5.8);scene.add(pool);
+  const foam=new T.Mesh(new T.TorusGeometry(8.6,.48,8,48),new T.MeshBasicMaterial({color:'#d9f7ff',transparent:true,opacity:.7}));
+  foam.rotation.x=Math.PI/2;foam.position.set(x,poolY+.12,z+5.8);scene.add(foam);
+  const mistGeo=new T.BufferGeometry(),mistPos=new Float32Array(110*3);
+  for(let i=0;i<110;i++){mistPos[i*3]=(Math.random()-.5)*22;mistPos[i*3+1]=Math.random()*8;mistPos[i*3+2]=(Math.random()-.5)*15}
+  mistGeo.setAttribute('position',new T.BufferAttribute(mistPos,3));
+  const mist=new T.Points(mistGeo,new T.PointsMaterial({color:'#d9f5ff',size:.48,transparent:true,opacity:.48,depthWrite:false}));mist.position.set(x,poolY+1,z+5.5);scene.add(mist);
+  const glow=new T.PointLight('#80d9ff',1.25,44,2);glow.position.set(x,poolY+5,z+7);scene.add(glow);
+  const tick=()=>{tex.offset.y=(tex.offset.y-.012)%1;foam.rotation.z+=.004;const a=mist.geometry.attributes.position;for(let i=0;i<a.count;i++){let y=a.getY(i)+.035;if(y>10)y=0;a.setY(i,y)}a.needsUpdate=true;requestAnimationFrame(tick)};
+  requestAnimationFrame(tick);
+  window.MOONBLADE_SAGIRI_WATERFALL={x,z,topY,poolY};
+ }
+ // A few exposed cliff-face outcrops reinforce the new escarpments in the terrain.
+ const cliffSites=[[-1030,-430,52],[-280,780,58],[520,805,64]];
+ cliffSites.forEach(([cx,cz,r],ci)=>{
+  for(let i=0;i<42;i++){
+   const a=i/42*Math.PI*2+(ci*.31),jitter=1+Math.sin(i*2.17+ci)*.11;
+   const x=cx+Math.cos(a)*r*jitter,z=cz+Math.sin(a)*r*jitter,y=gh(x,z);
+   const b=new T.Mesh(new T.DodecahedronGeometry(2.2+(i%5)*.55,1),i%4===0?darkRock:rock);
+   b.position.set(x,y-1.1,z);b.scale.set(1.3,2.1+(i%3)*.45,1.05);b.rotation.set(.12*i,.7*i,.16*Math.sin(i));b.castShadow=true;b.receiveShadow=true;scene.add(b);
+  }
+ });
 })();
 </script>
 
