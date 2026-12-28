@@ -266,7 +266,59 @@ addEventListener('load',()=>{if(!window.THREE||!document.getElementById('mm'))re
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>window.THREE||document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>')</script>
 <script>window.THREE&&mbLoad(45,'The shadows are gathering...')</script>
-<script>addEventListener('error',function(e){var o=document.getElementById('ov');if(o){var p=document.createElement('p');p.style.color='#ff9aa8';p.textContent=(window.THREE?'Error: '+e.message:'3D engine failed to load. Check your connection and reload.');o.appendChild(p)}})</script>
+<script>
+(function(){
+ let panel=null,detailsNode=null,countNode=null,count=0;
+ function describe(value){
+  if(value instanceof Error)return value.stack||((value.name||'Error')+': '+(value.message||''));
+  if(typeof value==='string')return value;
+  try{return JSON.stringify(value,null,2)||String(value)}catch(_){return String(value)}
+ }
+ function report(kind,message,details){
+  try{
+   count++;
+   if(!panel){
+    panel=document.createElement('section');
+    panel.id='moonblade-runtime-diagnostic';
+    panel.setAttribute('role','alert');
+    panel.style.cssText='position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:2147483647;width:min(760px,calc(100vw - 24px));max-height:46vh;overflow:auto;box-sizing:border-box;padding:12px 14px;border:1px solid #ff687b;border-radius:9px;background:rgba(27,5,12,.97);color:#fff1f2;box-shadow:0 8px 36px rgba(0,0,0,.65);font:12px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace;pointer-events:auto';
+    const header=document.createElement('div');
+    header.style.cssText='display:flex;align-items:center;gap:12px;margin-bottom:8px;font:700 13px/1.3 Segoe UI,Arial,sans-serif;color:#ff9aa8';
+    const heading=document.createElement('span');
+    heading.textContent='MOONBLADE · RUNTIME ERROR';
+    countNode=document.createElement('span');
+    countNode.style.cssText='margin-left:auto;color:#ffd6dc;font-weight:600';
+    const closeButton=document.createElement('button');
+    closeButton.type='button';
+    closeButton.textContent='Hide';
+    closeButton.style.cssText='border:1px solid #a84a59;border-radius:5px;background:#451722;color:#fff;padding:3px 9px;cursor:pointer;font:600 11px Segoe UI,Arial,sans-serif';
+    closeButton.addEventListener('click',function(){panel.style.display='none'});
+    header.append(heading,countNode,closeButton);
+    detailsNode=document.createElement('pre');
+    detailsNode.style.cssText='margin:0;white-space:pre-wrap;overflow-wrap:anywhere;color:#fff;font:inherit';
+    const hint=document.createElement('div');
+    hint.textContent='Please take a screenshot of this panel and send it in the chat.';
+    hint.style.cssText='margin-top:9px;color:#f5b8c0;font:11px Segoe UI,Arial,sans-serif';
+    panel.append(header,detailsNode,hint);
+    (document.body||document.documentElement).appendChild(panel);
+   }
+   panel.style.display='block';
+   countNode.textContent='Events: '+count;
+   detailsNode.textContent=kind+'\n\n'+message+(details?'\n\n'+details:'');
+  }catch(_){}
+ }
+ window.__MOONBLADE_REPORT_ERROR=report;
+ addEventListener('error',function(e){
+  if(e.target&&e.target!==window)return;
+  const location=e.filename?(e.filename+':'+e.lineno+':'+e.colno):'Location unavailable';
+  const stack=e.error?describe(e.error):'';
+  report('JavaScript error',e.message||'Unknown JavaScript error','Location: '+location+(stack?'\n\nStack:\n'+stack:''));
+ },true);
+ addEventListener('unhandledrejection',function(e){
+  report('Unhandled promise rejection',describe(e.reason),'A promise rejection was not handled by the game.');
+ });
+})();
+</script>
 <script>
 const $=id=>document.getElementById(id);
 const CH=[
