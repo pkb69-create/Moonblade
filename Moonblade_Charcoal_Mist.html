@@ -329,7 +329,7 @@ const CH=[
 {n:'Mio',el:'Light',col:'#ffe066',hair:'#fff0a0',shirt:'#e8c040',pants:'#7a5a20',wp:'staff',ranged:true,atk:8,spd:6.5,sk:'Blessing',bu:'Divine Radiance',d:'Healer. Heals and revives.'}];
 const party=CH.map(()=>({hp:100,max:100}));
 const ren=new THREE.WebGLRenderer({antialias:false,powerPreference:'low-power'});ren.setPixelRatio(Math.min(devicePixelRatio||1,1.0));ren.setSize(innerWidth,innerHeight);document.body.prepend(ren.domElement);
-const scene=new THREE.Scene();scene.background=new THREE.Color('#8eb9d6');scene.fog=new THREE.Fog('#9bb9ca',70,390);
+const scene=new THREE.Scene();scene.background=new THREE.Color('#8eb9d6');scene.fog=new THREE.Fog('#9bb9ca',92,340);
 const cam=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,700);
 const hemi=new THREE.HemisphereLight('#d9efff','#59604a',.9);scene.add(hemi);
 const sun=new THREE.DirectionalLight('#fff0cf',1.05);sun.position.set(20,40,10);scene.add(sun);
@@ -508,8 +508,9 @@ function house(x,z,c,rotation=0){const y=gh(x,z),g=new THREE.Group();g.position.
 house(14,14,'#a03030',Math.PI);house(38,14,'#3a4a8a',Math.PI);house(14,-14,'#8a5a30',0);house(38,-14,'#6a3a8a',0);
 
 // Regional settlements: small, readable clusters connected to the main roads.
+const regionalTownLods=[];window.MOONBLADE_TOWN_ROOTS=window.MOONBLADE_TOWN_ROOTS||[];
 function regionalHouse(x,z,roof,scale=1,rotation=0){
- const y=gh(x,z),g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rotation;scene.add(g);
+ const y=gh(x,z),g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rotation;scene.add(g);regionalTownLods.push({g,x,z});
  const wood='#4b3026',darkWood='#30211f',paper='#eadfc9',stone='#77716b',tile=roof;
  mesh(new THREE.BoxGeometry(6.1*scale,.55*scale,5.9*scale),stone,0,.28*scale,0,g);
  mesh(new THREE.BoxGeometry(5.45*scale,3.55*scale,5.2*scale),'#e8dfcf',0,2.25*scale,0,g);
@@ -532,11 +533,34 @@ function regionalHouse(x,z,roof,scale=1,rotation=0){
  const twoStorey=scale>1;
  SOL.push({x,z,halfW:3.75*scale,halfD:3.55*scale,roofHalfW:3.75*scale,roofHalfD:3.55*scale,baseY:y,rotation,roofBaseY:(twoStorey?7.425:4.24)*scale,roofPeakY:(twoStorey?8.625:5.8)*scale,roofRadius:6.44*scale,roofShape:'pyramid',kind:'building'});
 }
+function regionalNagaya(x,z,roof,units=3,levels=2,rotation=0){
+ const w=7.6,bay=8.6,len=units*bay,h=3.05,total=levels*h,y=gh(x,z),g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rotation;scene.add(g);regionalTownLods.push({g,x,z});
+ const wood='#493127',frame='#30221f',plaster='#e6d9c3',stone='#77716b',tile=roof;
+ mesh(new THREE.BoxGeometry(w+.65,.42,len+.7),stone,0,.22,0,g);
+ for(let lv=0;lv<levels;lv++){const fy=.43+lv*h;mesh(new THREE.BoxGeometry(w,h,len),lv===0?'#cbb99e':plaster,0,fy+h/2,0,g);mesh(new THREE.BoxGeometry(w+.18,.18,len+.16),frame,0,fy+.16,0,g);mesh(new THREE.BoxGeometry(w+.18,.16,len+.16),wood,0,fy+h-.16,0,g);
+  for(let i=0;i<=units;i++){const zz=-len/2+i*bay;mesh(new THREE.BoxGeometry(.22,h+.1,.22),frame,-w/2+.12,fy+h/2,zz,g);mesh(new THREE.BoxGeometry(.22,h+.1,.22),frame,w/2-.12,fy+h/2,zz,g)}
+  for(let i=0;i<units;i++){const zz=-len/2+(i+.5)*bay;
+   if(lv===0){mesh(new THREE.BoxGeometry(.14,2.35,2.3),frame,0,fy+1.23,zz+bay*.35,g);mesh(new THREE.BoxGeometry(.07,2.08,1.85),wood,0,fy+1.23,zz+bay*.35+.1,g);for(let q=-2;q<=2;q++)mesh(new THREE.BoxGeometry(.04,2.04,.04),frame,0,fy+1.23,zz+bay*.35+q*.28,g)}
+   else{for(const side of[-1,1]){mesh(new THREE.BoxGeometry(.1,1.24,2.25),frame,side*1.55,fy+1.75,zz,g);mesh(new THREE.BoxGeometry(.05,1.04,1.95),plaster,side*1.55,fy+1.75,zz+.06,g)}
+    mesh(new THREE.BoxGeometry(1.0,.14,bay*.74),frame,0,fy+.62,zz+bay*.42,g);mesh(new THREE.BoxGeometry(.14,.65,bay*.74),wood,0,fy+1.0,zz+bay*.42,g);for(let q=0;q<5;q++)mesh(new THREE.BoxGeometry(.09,.48,.09),frame,-.42+q*.21,fy+.92,zz+bay*.08,g)
+   }
+   mesh(new THREE.BoxGeometry(.5,.74,.38),'#d89a4b',-w/2-.16,fy+2.0,zz+bay*.36,g);
+  }
+ }
+ const roofY=.43+total+.72,over=len+1.4,half=w*.62;
+ mesh(new THREE.BoxGeometry(half*1.35,.42,over),tile,-half*.34,roofY+half*.16,0,g).rotation.z=.46;
+ mesh(new THREE.BoxGeometry(half*1.35,.42,over),tile,half*.34,roofY+half*.16,0,g).rotation.z=-.46;
+ mesh(new THREE.BoxGeometry(w+1.2,.25,over+.28),frame,0,roofY-.3,0,g);
+ mesh(new THREE.BoxGeometry(.2,.34,over+.4),wood,0,roofY+w*.23,0,g);
+ SOL.push({x,z,halfW:w/2+.48,halfD:len/2+.5,roofHalfW:w*.7,roofHalfD:len/2+.85,baseY:y,rotation,roofBaseY:total+.42,roofPeakY:total+w*.22,roofRadius:w,roofShape:'gable',kind:'building'});
+}
 function regionalSettlement(name,x,z,roof,layout=0){
- const offsets=layout===0?[[0,0],[-11,2],[10,4],[-5,13],[7,-11]]:layout===1?[[0,0],[-12,-5],[11,-7],[-4,12],[12,12],[0,-15]]:layout===3?[-30,0,30].flatMap(t=>[1,-1].map(side=>[.88*t-.47*side*14,.47*t+.88*side*14,side>0?2.65:-.49])):[[0,0],[-10,0],[10,0],[-5,12],[6,-12]];
- offsets.forEach(([dx,dz,rot],i)=>regionalHouse(x+dx,z+dz,roof,layout===3?.88:i===0?1.12:.88,rot||0));
+ const offsets=layout===3?[[-58,-47],[58,-47],[-58,47],[58,47],[0,76],[0,-76]]:layout===1?[[-54,-38],[54,-38],[-54,40],[54,40],[0,60]]:[[-52,-36],[52,-36],[-52,40],[52,40],[0,62]];
+ offsets.forEach(([dx,dz,rot],i)=>regionalHouse(x+dx,z+dz,roof,i%3===0?1.08:.88,rot||0));
+ if(layout===3){regionalNagaya(x-8,z-31,roof,4,2,Math.PI/2);regionalNagaya(x-8,z+32,roof,4,3,Math.PI/2)}
+ else{regionalNagaya(x-23,z-10,roof,3,2,0);regionalNagaya(x+23,z+12,roof,4,layout===1?3:2,0)}
  // central well / notice platform
- const y=gh(x,z),wellX=x+(layout===3?23:0),wellZ=z+(layout===3?13:0);
+ const y=gh(x,z),wellX=x+(layout===3?66:0),wellZ=z+(layout===3?6:0);
  mesh(new THREE.CylinderGeometry(2.1,2.5,.7,8),'#8a8178',wellX,gh(wellX,wellZ)+.35,wellZ);
  mesh(new THREE.CylinderGeometry(.55,.55,1.1,8),'#c5a878',wellX,gh(wellX,wellZ)+1.2,wellZ);
 }
@@ -1509,7 +1533,7 @@ function demon(k,x,z){
 }
 function spawn(n,kinds){for(let i=0;i<n;i++){const a=Math.random()*6.283,r=18+Math.random()*22;demon(kinds[Math.floor(Math.random()*kinds.length)],Math.cos(a)*r,Math.sin(a)*r)}}
 // ---- state ----
-const P={x:0,y:0,z:6,vx:0,vz:0,vy:0,face:Math.PI};
+const P={x:0,y:0,z:6,vx:0,vz:0,vy:0,airWorldY:null,face:Math.PI};
 const moonbladeDust=[];let moonbladeDustClock=0;const moonbladeDustGeo=new THREE.SphereGeometry(.105,5,4);
 const S={en:0,swing:0,buf:0,shake:0,field:null,cur:0,xp:0,lvl:1,kills:0,lastC:0,unl:0,stage:-1,nrg:100,nrgMax:100,nrgRegen:9,stats:{spd:0,str:0,sta:0},ch:0,skCD:0,hurtT:0,dash:0,fightStyle:'sword',martialCD:0,roll:0,rollCD:0,inv:0,at:0,aT:1,c:0,cw:0,sk:0,ult:0,talk:false};
 let yaw=0,pitch=.30,dlg=null,di=0,dcb=null,over=false,area=0,shiftLock=true;const K={};let jx=0,jy=0,jumpReq=false;
@@ -1722,11 +1746,11 @@ function showMetaPanel(){let el=$('metaPanel');if(!el){el=document.createElement
  const rd=RACE_DATA[S.race]||RACE_DATA.Human,sd=SURNAMES.find(x=>x[0]===S.surname)||SURNAMES[8];el.innerHTML='<button id="metaClose" style="float:right">✕</button><h2>Bloodline & Identity</h2><p><b>Race:</b> '+S.race.replace(/([A-Z])/g,' $1')+' · '+rd.rarity+'<br>'+rd.desc+'</p><p><b>Surname:</b> '+sd[0]+' · '+sd[1]+'<br>Damage +'+Math.round(sd[2]*100)+'% · Breathing power '+Math.round((sd[3]-1)*100)+'%</p><p><b>Roll seals:</b> '+S.rollTokens+'</p><button id="rollSurname" style="padding:10px 14px;background:#d7b46a;border:0;border-radius:6px;font-weight:bold">ROLL SURNAME</button><h3>Choose race</h3><div id="raceChoices" style="display:grid;grid-template-columns:1fr 1fr;gap:7px"></div><small>Race changes combat stats. Demon is a separate path unlock; choosing it here does not skip the opening story.</small>';
  $('metaClose').onclick=()=>el.remove();$('rollSurname').onclick=surnameRoll;const rc=$('raceChoices');Object.keys(RACE_DATA).filter(x=>x!=='Demon').forEach(n=>{const b=document.createElement('button');b.textContent=n.replace(/([A-Z])/g,' $1');b.style.cssText='padding:9px;background:'+(S.race===n?'#6b5130':'#263248')+';color:white;border:1px solid #65748a;border-radius:6px';b.onclick=()=>{S.race=n;saveMeta();showMetaPanel()};rc.appendChild(b)});
 }
-const SETTINGS_KEY='moonblade_graphics_v1';let graphics={preset:'Low',particles:false,shadows:false,renderDistance:420,vegetation:1};
-try{Object.assign(graphics,JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}'))}catch(e){};graphics.renderDistance=Math.min(900,Math.max(220,graphics.renderDistance||420));
+const SETTINGS_KEY='moonblade_graphics_v1';let graphics={preset:'Low',particles:false,shadows:false,renderDistance:320,vegetation:1};
+try{Object.assign(graphics,JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}'))}catch(e){};graphics.renderDistance=Math.min(480,Math.max(220,graphics.renderDistance||320));
 function rendererQuality(){if(typeof sun!=='undefined'&&sun){sun.intensity=graphics.preset==='Low'?.48:graphics.preset==='High'?.9:.68}if(typeof scene!=='undefined')scene.traverse(o=>{if(o.isLight&&o.type==='PointLight')o.visible=!!o.userData.keepAtLow||graphics.preset!=='Low'});if(typeof vegetationGroup!=='undefined')vegetationGroup.visible=true}
-function applyGraphics(){const p=graphics.preset;const ratio=p==='Low'?.65:p==='High'?Math.min(devicePixelRatio||1,1.35):Math.min(devicePixelRatio||1,.9);ren.setPixelRatio(ratio);ren.setSize(innerWidth,innerHeight);scene.fog.near=graphics.renderDistance*.18;scene.fog.far=graphics.renderDistance;rendererQuality();scene.traverse(o=>{if(o.isLight&&o.type==='DirectionalLight')o.castShadow=!!graphics.shadows});fxs.forEach(f=>{if(f.m)f.m.visible=graphics.particles});try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(graphics))}catch(e){}}
-function showSettings(){let el=$('settingsPanel');if(!el){el=document.createElement('div');el.id='settingsPanel';el.style.cssText='position:fixed;z-index:90;inset:5% 50% auto auto;transform:translateX(50%);width:min(460px,94vw);max-height:88vh;overflow:auto;padding:18px;background:#101827f5;border:1px solid #8da9d5;border-radius:12px;color:#f5eee1;box-shadow:0 12px 50px #000b';document.body.appendChild(el)}el.innerHTML='<button id="settingsClose" style="float:right">✕</button><h2>Settings</h2><h3>Camera</h3><p><label><input id="shiftLockToggle" type="checkbox" '+(shiftLock?'checked':'')+'> Shift-lock (character faces camera direction)</label></p><p>Camera sensitivity <input id="camSensitivity" type="range" min="0.001" max="0.006" step="0.0001" value="'+cameraSettings.sensitivity+'"></p><p>Camera distance <input id="camDistance" type="range" min="6" max="8.5" step="0.1" value="'+cameraSettings.distance+'"> <span id="camDistanceVal">'+cameraSettings.distance.toFixed(2)+'</span></p><p>Right shoulder offset <input id="camShoulder" type="range" min="0.35" max="1.15" step="0.05" value="'+cameraSettings.shoulder+'"> <span id="camShoulderVal">'+cameraSettings.shoulder.toFixed(2)+'</span></p><p>Field of view <input id="camFov" type="range" min="55" max="85" step="1" value="'+cameraSettings.fov+'"> <span id="camFovVal">'+cameraSettings.fov+'</span></p><p><label><input id="camInvertY" type="checkbox" '+(cameraSettings.invertY?'checked':'')+'> Invert vertical camera</label></p><hr><h3>Graphics</h3><label>Preset <select id="gfxPreset"><option>Low</option><option>Medium</option><option>High</option></select></label><p>Render distance <input id="gfxDistance" type="range" min="220" max="900" step="20" value="'+graphics.renderDistance+'"> <span id="gfxDistanceVal">'+graphics.renderDistance+'</span></p><p><label><input id="gfxParticles" type="checkbox" '+(graphics.particles?'checked':'')+'> Particle effects</label></p><p><label><input id="gfxShadows" type="checkbox" '+(graphics.shadows?'checked':'')+'> Dynamic shadows (more demanding)</label></p><hr><h3>Audio</h3><p>Master volume <input id="audMaster" type="range" min="0" max="1" step="0.01" value="'+audioSettings.master+'"></p><p>Music volume <input id="audMusic" type="range" min="0" max="1" step="0.01" value="'+audioSettings.music+'"></p><p>Sound effects <input id="audSfx" type="range" min="0" max="1" step="0.01" value="'+audioSettings.sfx+'"></p><p>Ambience <input id="audAmbience" type="range" min="0" max="1" step="0.01" value="'+audioSettings.ambience+'"></p><button id="gfxDefaults">Restore graphics defaults</button><button id="camDefaults">Restore camera defaults</button><p><small>Changes apply immediately and are saved on this device. Press ALT to toggle camera lock / free cursor.</small></p>';
+function applyGraphics(){const p=graphics.preset;graphics.renderDistance=cl(graphics.renderDistance,220,480);const ratio=p==='Low'?.65:p==='High'?Math.min(devicePixelRatio||1,1.35):Math.min(devicePixelRatio||1,.9);ren.setPixelRatio(ratio);ren.setSize(innerWidth,innerHeight);scene.fog.near=graphics.renderDistance*.3;scene.fog.far=graphics.renderDistance;cam.far=graphics.renderDistance+90;cam.updateProjectionMatrix();rendererQuality();scene.traverse(o=>{if(o.isLight&&o.type==='DirectionalLight')o.castShadow=!!graphics.shadows});fxs.forEach(f=>{if(f.m)f.m.visible=graphics.particles});try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(graphics))}catch(e){}}
+function showSettings(){let el=$('settingsPanel');if(!el){el=document.createElement('div');el.id='settingsPanel';el.style.cssText='position:fixed;z-index:90;inset:5% 50% auto auto;transform:translateX(50%);width:min(460px,94vw);max-height:88vh;overflow:auto;padding:18px;background:#101827f5;border:1px solid #8da9d5;border-radius:12px;color:#f5eee1;box-shadow:0 12px 50px #000b';document.body.appendChild(el)}el.innerHTML='<button id="settingsClose" style="float:right">✕</button><h2>Settings</h2><h3>Camera</h3><p><label><input id="shiftLockToggle" type="checkbox" '+(shiftLock?'checked':'')+'> Shift-lock (character faces camera direction)</label></p><p>Camera sensitivity <input id="camSensitivity" type="range" min="0.001" max="0.006" step="0.0001" value="'+cameraSettings.sensitivity+'"></p><p>Camera distance <input id="camDistance" type="range" min="6" max="8.5" step="0.1" value="'+cameraSettings.distance+'"> <span id="camDistanceVal">'+cameraSettings.distance.toFixed(2)+'</span></p><p>Right shoulder offset <input id="camShoulder" type="range" min="0.35" max="1.15" step="0.05" value="'+cameraSettings.shoulder+'"> <span id="camShoulderVal">'+cameraSettings.shoulder.toFixed(2)+'</span></p><p>Field of view <input id="camFov" type="range" min="55" max="85" step="1" value="'+cameraSettings.fov+'"> <span id="camFovVal">'+cameraSettings.fov+'</span></p><p><label><input id="camInvertY" type="checkbox" '+(cameraSettings.invertY?'checked':'')+'> Invert vertical camera</label></p><hr><h3>Graphics</h3><label>Preset <select id="gfxPreset"><option>Low</option><option>Medium</option><option>High</option></select></label><p>Render distance <input id="gfxDistance" type="range" min="220" max="480" step="20" value="'+graphics.renderDistance+'"> <span id="gfxDistanceVal">'+graphics.renderDistance+'</span></p><p><label><input id="gfxParticles" type="checkbox" '+(graphics.particles?'checked':'')+'> Particle effects</label></p><p><label><input id="gfxShadows" type="checkbox" '+(graphics.shadows?'checked':'')+'> Dynamic shadows (more demanding)</label></p><hr><h3>Audio</h3><p>Master volume <input id="audMaster" type="range" min="0" max="1" step="0.01" value="'+audioSettings.master+'"></p><p>Music volume <input id="audMusic" type="range" min="0" max="1" step="0.01" value="'+audioSettings.music+'"></p><p>Sound effects <input id="audSfx" type="range" min="0" max="1" step="0.01" value="'+audioSettings.sfx+'"></p><p>Ambience <input id="audAmbience" type="range" min="0" max="1" step="0.01" value="'+audioSettings.ambience+'"></p><button id="gfxDefaults">Restore graphics defaults</button><button id="camDefaults">Restore camera defaults</button><p><small>Changes apply immediately and are saved on this device. Press ALT to toggle camera lock / free cursor.</small></p>';
 $('gfxPreset').value=graphics.preset;
 $('shiftLockToggle').onchange=e=>setShiftLock(e.target.checked);
 $('settingsClose').onclick=()=>el.remove();[['audMaster','master'],['audMusic','music'],['audSfx','sfx'],['audAmbience','ambience']].forEach(([id,key])=>{$(id).oninput=e=>setAudioVolume(key,e.target.value)});
@@ -1736,10 +1760,10 @@ $('camShoulder').oninput=e=>{cameraSettings.shoulder=+e.target.value;$('camShoul
 $('camFov').oninput=e=>{cameraSettings.fov=+e.target.value;$('camFovVal').textContent=cameraSettings.fov;cam.fov=cameraSettings.fov;cam.updateProjectionMatrix();saveCameraSettings()};
 $('camInvertY').onchange=e=>{cameraSettings.invertY=e.target.checked;saveCameraSettings()};
 $('camDefaults').onclick=()=>{Object.assign(cameraSettings,{sensitivity:.0024,distance:6.8,shoulder:.82,fov:68,invertY:false});cam.fov=68;cam.updateProjectionMatrix();saveCameraSettings();showSettings()};
-$('gfxPreset').onchange=e=>{graphics.preset=e.target.value;const q={Low:{renderDistance:360,particles:false,shadows:false},Medium:{renderDistance:720,particles:true,shadows:false},High:{renderDistance:1400,particles:true,shadows:true}}[graphics.preset];Object.assign(graphics,q);applyGraphics();showSettings()};
+$('gfxPreset').onchange=e=>{graphics.preset=e.target.value;const q={Low:{renderDistance:280,particles:false,shadows:false},Medium:{renderDistance:360,particles:true,shadows:false},High:{renderDistance:460,particles:true,shadows:true}}[graphics.preset];Object.assign(graphics,q);applyGraphics();showSettings()};
 $('gfxDistance').oninput=e=>{graphics.renderDistance=+e.target.value;$('gfxDistanceVal').textContent=e.target.value;applyGraphics()};
 $('gfxParticles').onchange=e=>{graphics.particles=e.target.checked;applyGraphics()};$('gfxShadows').onchange=e=>{graphics.shadows=e.target.checked;applyGraphics()};
-$('gfxDefaults').onclick=()=>{graphics={preset:'Medium',particles:true,shadows:false,renderDistance:720,vegetation:1};applyGraphics();showSettings()};
+$('gfxDefaults').onclick=()=>{graphics={preset:'Medium',particles:true,shadows:false,renderDistance:360,vegetation:1};applyGraphics();showSettings()};
 }
 
 applyGraphics();
@@ -2185,7 +2209,7 @@ const se=e=>{if(e.pointerId===sd){sd=null;jx=jy=0;kn.style.transform=''}};st.add
 [['bA',attack],['bH',()=>{if(!S.demonPath){S.fightStyle=S.fightStyle==='sword'?'martial':'sword';banner(S.fightStyle==='martial'?'HAND-TO-HAND STYLE':'SWORD STYLE')}else banner('Demon martial arts are always active.')}],['bS',skill],['bU',ult],['bF',interact],['bD',dodge],['bJ',()=>jumpReq=true]].forEach(([i,f])=>$(i).addEventListener('pointerdown',e=>{e.preventDefault();f()}));
 addEventListener('resize',()=>{ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
 // ---- loop ----
-let last=performance.now(),uiT=0;
+let last=performance.now(),uiT=0,townCullT=0;
 function loop(now){
  requestAnimationFrame(loop);const dt=Math.min(.033,(now-last)/1000);last=now;const T=now/1000;FDT=dt;updateWorldNPCs(dt,T);if(INFINITY.portal){INFINITY.portal.rotation.z=T*.55;INFINITY.gate.rotation.z=-T*.35;INFINITY.decor.forEach((m,i)=>{m.material.opacity=.5+.25*Math.sin(T*2+i)})}if(INFINITY.muza&&INFINITY.muza.userData.head)INFINITY.muza.userData.head.rotation.y=Math.sin(T*.7)*.12;
  masters.forEach((m,i)=>{m.g.position.y=gh(m.x,m.z)+Math.sin(T*1.25+i*1.7)*.025;m.g.rotation.y=Math.sin(T*.42+i)*.075;if(m.halo)m.halo.rotation.z=T*.12;if(m.light)m.light.intensity=.48+.08*Math.sin(T*2+i)});
@@ -2197,18 +2221,19 @@ function loop(now){
   const l=Math.hypot(ix,iy);if(l>1){ix/=l;iy/=l}
   const fx_=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);
   let sp=h.spd*(1+.04*S.stats.spd)*(RACE_DATA[S.race]?.speed||1)*(S.at>0&&!h.ranged?.55:1);const sprinting=!!K.shift&&performance.now()-(window.MOONBLADE_SHIFT_DOWN||0)>.18*1000&&Math.hypot(ix,iy)>.1;if(sprinting)sp*=1.48;if(S.dash>0){S.dash-=dt;sp=24}
-  const airborne=P.y>.05,airTarget=airborne?sp*.62:sp;
+  const airborne=P.y>.05||P.vy>0||P.airWorldY!==null,airTarget=airborne?sp*.62:sp;
   let tx=(rx*ix+fx_*iy)*airTarget,tz=(rz*ix+fz*iy)*airTarget;
   if(S.roll>0){S.roll-=dt;tx=S.rv[0]*17;tz=S.rv[1]*17}
-  const ax=tx-P.vx,az=tz-P.vz,delta=Math.hypot(ax,az),accel=S.roll>0?140:airborne?17:(Math.hypot(ix,iy)>.01?54:34),maxDelta=accel*dt;
+  const ax=tx-P.vx,az=tz-P.vz,delta=Math.hypot(ax,az),accel=S.roll>0?140:airborne?17:(Math.hypot(ix,iy)>.01?54:96),maxDelta=accel*dt;
   if(delta>maxDelta&&delta>0){P.vx+=ax/delta*maxDelta;P.vz+=az/delta*maxDelta}else{P.vx=tx;P.vz=tz}
   const ox=P.x,oz=P.z;P.x+=P.vx*dt;P.z+=P.vz*dt;const dvOn=S.dv&&S.dv.t>0;
   if(dvOn){S.dv.t-=dt;P.x+=S.dv.x*dt;P.z+=S.dv.z*dt;for(const e of enemies)if(!e.dead&&!S.dv.h.has(e)&&Math.hypot(e.x-P.x,e.z-P.z)<2.2+e.s){S.dv.h.add(e);dmg(e,S.dv.a);if(S.dv.b)e.burn=S.dv.b}}
   if(shiftLock&&S.roll<=0&&!dvOn){const ta=yaw+Math.PI;let df=ta-P.face;df=Math.atan2(Math.sin(df),Math.cos(df));P.face+=df*Math.min(1,dt*18)}else if(Math.hypot(tx,tz)>.6&&S.roll<=0&&!dvOn){const ta=Math.atan2(tx,tz);let df=ta-P.face;df=Math.atan2(Math.sin(df),Math.cos(df));P.face+=df*Math.min(1,dt*16)}
-  if(jumpReq){const jumpScale=Math.max(.5,Math.min(2.5,window.MOONBLADE_JUMP_MULTIPLIER||1));if(P.y<=.02){P.vy=24.25*jumpScale;P.jumpCount=1}else if((P.jumpCount||0)<2){P.vy=23.56*jumpScale;P.jumpCount=2;fx(P.x,P.z,'#b9eaff',1.1)}jumpReq=false}
-  const prevJumpY=P.y,prevGroundY=gh(ox,oz);
-  let physicsLeft=dt;while(physicsLeft>0){const step=Math.min(physicsLeft,1/120);P.vy-=96*step*(P.vy<0?2:1);P.y+=P.vy*step;physicsLeft-=step;if(P.y<=0){P.y=0;if(P.vy<0){P.vy=0;P.jumpCount=0}break}}
-  const playerGroundY=gh(P.x,P.z),playerWorldFeet=playerGroundY+P.y,previousWorldFeet=prevGroundY+prevJumpY;
+  if(jumpReq){const jumpScale=Math.max(.5,Math.min(2.5,window.MOONBLADE_JUMP_MULTIPLIER||1));if(P.y<=.02){P.airWorldY=gh(P.x,P.z)+P.y;P.vy=24.25*jumpScale;P.jumpCount=1}else if((P.jumpCount||0)<2){if(P.airWorldY==null)P.airWorldY=gh(P.x,P.z)+P.y;P.vy=23.56*jumpScale;P.jumpCount=2;fx(P.x,P.z,'#b9eaff',1.1)}jumpReq=false}
+  const prevJumpY=P.y,prevGroundY=gh(ox,oz),wasAirborne=P.airWorldY!==null||P.y>.02||P.vy>0,playerGroundY=gh(P.x,P.z);
+  const previousWorldFeet=wasAirborne?(P.airWorldY==null?prevGroundY+P.y:P.airWorldY):prevGroundY+P.y;
+  if(wasAirborne){if(P.airWorldY==null)P.airWorldY=prevGroundY+P.y;let physicsLeft=dt;while(physicsLeft>0){const step=Math.min(physicsLeft,1/120);P.vy-=96*step*(P.vy<0?2:1);P.airWorldY+=P.vy*step;physicsLeft-=step}if(P.airWorldY<=playerGroundY){P.y=0;P.airWorldY=null;P.vy=0;P.jumpCount=0}else P.y=P.airWorldY-playerGroundY}else{P.y=0;P.vy=0;P.airWorldY=null}
+  const playerWorldFeet=P.airWorldY==null?playerGroundY+P.y:P.airWorldY;
   for(const s of SOL){
    if(s.h&&area>0)continue;
    if(s.halfW!=null&&s.halfD!=null){
@@ -2225,7 +2250,7 @@ function loop(now){
       const roofWorldY=(s.baseY==null?gh(s.x,s.z):s.baseY)+roofLocalY;
       const crossedDown=P.vy<=0&&previousWorldFeet>=roofWorldY-.8&&playerWorldFeet<=roofWorldY+.32;
       const restingOnRoof=P.vy<=0&&Math.abs(playerWorldFeet-roofWorldY)<=.48;
-      if(crossedDown||restingOnRoof){P.y=Math.max(0,roofWorldY-playerGroundY);P.vy=0;P.jumpCount=0}
+      if(crossedDown||restingOnRoof){P.y=Math.max(0,roofWorldY-playerGroundY);P.airWorldY=roofWorldY;P.vy=0;P.jumpCount=0}
       else if(inWall&&playerWorldFeet<roofWorldY-.35){
        const pushX=wallW+.4-adx,pushZ=wallD+.4-adz;
        const lx=pushX<pushZ?Math.sign(dx||1)*(wallW+.4):dx,lz=pushX<pushZ?dz:Math.sign(dz||1)*(wallD+.4),rr=s.rotation||0;P.x=s.x+lx*Math.cos(rr)+lz*Math.sin(rr);P.z=s.z-lx*Math.sin(rr)+lz*Math.cos(rr);
@@ -2363,6 +2388,7 @@ function loop(now){
  scene.fog.color.copy(scene.background);
 
  if(now-uiT>200){uiT=now;ui()}
+ if(now-townCullT>480){townCullT=now;const radius=(graphics&&graphics.renderDistance||320)+55,r2=radius*radius;for(const q of regionalTownLods){const dx=q.x-P.x,dz=q.z-P.z;q.g.visible=dx*dx+dz*dz<r2}for(const q of(window.MOONBLADE_TOWN_ROOTS||[])){const dx=q.x-P.x,dz=q.z-P.z;q.g.visible=dx*dx+dz*dz<r2}}
  for(const p of parts){p.life-=dt;p.m.position.x+=p.vx*dt;p.m.position.y+=p.vy*dt;p.m.position.z+=p.vz*dt;const u=Math.max(0,p.life/p.max);p.m.material.opacity=.9*u;if(p.gr)p.m.scale.addScalar(p.gr*dt);else if(!p.flat)p.m.scale.setScalar(p.sc*(.4+.6*u));if(p.spin)p.m.rotation.z+=dt*9;if(p.life<=0)scene.remove(p.m)}
  parts=parts.filter(p=>p.life>0);if(parts.length>500){parts.slice(0,parts.length-500).forEach(p=>scene.remove(p.m));parts=parts.slice(-500)}
  {wfT.offset.y-=dt*1.6;waterM.opacity=.72+.06*Math.sin(T*2);RIFTG.forEach(g=>g.rotation.z=T*.6);$('nrgf').style.width=(S.nrg/S.nrgMax*100)+'%'}
@@ -2662,7 +2688,7 @@ const box=(g,m,w,h,d,x,y,z)=>mesh(new T3.BoxGeometry(w,h,d),m,x,y,z,g);
 /* SPAWN VILLAGE: traditional Japanese mountain-town architecture.
    Built around the initial spawn, with a clear central street and walkable lanes. */
 {
- const townRoot=new T3.Group();townRoot.name='MoonbladeSpawnVillage';scene.add(townRoot);
+ const townRoot=new T3.Group();townRoot.name='MoonbladeSpawnVillage';scene.add(townRoot);window.MOONBLADE_TOWN_ROOTS.push({g:townRoot,x:0,z:0});
  const woodDark=M('#30231f'),woodMid=M('#684332'),woodLight=M('#987052'),
        plaster=M('#e5d9c5'),plasterWarm=M('#cbb99e'),stone=M('#77736d'),
        roofTile=M('#343b46'),roofEdge=M('#202831'),paper=M('#f4dfb7'),
@@ -2778,7 +2804,7 @@ const box=(g,m,w,h,d,x,y,z)=>mesh(new T3.BoxGeometry(w,h,d),m,x,y,z,g);
    
  ];
  outerHomes.forEach(([x,z,w,d,levels,variant])=>makeHouse(x,z,w,d,levels,variant));
- makeNagaya(-1,-2.0,4,9.2,7.4,2);makeNagaya(1,0.5,4,9.2,7.4,2);
+ makeNagaya(-1,-2.0,5,9.2,7.4,3);makeNagaya(1,0.5,5,9.2,7.4,2);
 
  // Short stone alleys connect the inner homes to the new outer residential row.
  for(const side of [-1,1]){
@@ -3023,7 +3049,7 @@ setInterval(()=>{const c=$('cc');b.style.display=$('ov').style.display==='none'&
     }
   });
   scene.add(worldRoot);worldRoot.scale.set(WORLD_SCALE,1,WORLD_SCALE);
-  cam.far=Math.max(cam.far,3600);cam.updateProjectionMatrix();
+  cam.far=(graphics&&graphics.renderDistance||320)+90;cam.updateProjectionMatrix();
   if(scene.fog){scene.fog.near*=WORLD_SCALE;scene.fog.far*=WORLD_SCALE;}
   const originalRender=ren.render;
   ren.render=function(renderScene,renderCamera){
@@ -3040,7 +3066,7 @@ setInterval(()=>{const c=$('cc');b.style.display=$('ov').style.display==='none'&
   };
   if(typeof applyGraphics==='function'){
     const oldApply=applyGraphics;
-    applyGraphics=function(){oldApply();if(scene.fog){scene.fog.near*=WORLD_SCALE;scene.fog.far*=WORLD_SCALE;}};
+    applyGraphics=function(){oldApply();if(scene.fog){scene.fog.near*=WORLD_SCALE;scene.fog.far*=WORLD_SCALE;}cam.far=(graphics&&graphics.renderDistance||320)+90;cam.updateProjectionMatrix();};
   }
   const ad=$('ad');if(ad){const oldText=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(ad),'textContent');}
   window.MOONBLADE_WORLD_SCALE=WORLD_SCALE;
@@ -3055,7 +3081,7 @@ setInterval(()=>{const c=$('cc');b.style.display=$('ov').style.display==='none'&
 (()=>{
  if(window.MOONBLADE_PERF_ACTIVE||typeof THREE==='undefined'||typeof scene==='undefined'||typeof P==='undefined'||typeof ren==='undefined'||typeof vegetationGroup==='undefined')return;
  window.MOONBLADE_PERF_ACTIVE=true;
- const CHUNK=420,NEAR=255,MID=720,UPDATE_MS=550;
+ const CHUNK=420,NEAR=230,MID=500,UPDATE_MS=450;
  const cells=[];
  let sourceMeshes=0,sourceInstances=0,streamedInstances=0;
  const sourceChildren=[...vegetationGroup.children];
@@ -3205,7 +3231,7 @@ setInterval(()=>{const c=$('cc');b.style.display=$('ov').style.display==='none'&
 (()=>{
  if(window.MOONBLADE_TOWN_ECONOMY_ACTIVE||typeof THREE==='undefined'||typeof scene==='undefined'||typeof P==='undefined')return;
  window.MOONBLADE_TOWN_ECONOMY_ACTIVE=true;
- const T=THREE,root=new T.Group();root.name='MoonbladeOldTownExpansion';scene.add(root);
+ const T=THREE,root=new T.Group();root.name='MoonbladeOldTownExpansion';scene.add(root);window.MOONBLADE_TOWN_ROOTS=window.MOONBLADE_TOWN_ROOTS||[];window.MOONBLADE_TOWN_ROOTS.push({g:root,x:0,z:80});
  const canvasTex=(base,draw)=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,128,128);draw(x);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;return t};
  const woodTex=canvasTex('#79533b',g=>{for(let i=0;i<220;i++){g.strokeStyle=i%2?'#4e3529':'#a47a54';g.globalAlpha=.22+Math.random()*.35;g.lineWidth=1+Math.random()*2;g.beginPath();g.moveTo(Math.random()*128,0);g.lineTo(Math.random()*128,128);g.stroke()}g.globalAlpha=1}),
  roofTex=canvasTex('#343b43',g=>{for(let y=0;y<128;y+=13){g.strokeStyle='#657078';g.lineWidth=2;g.beginPath();g.moveTo(0,y);g.lineTo(128,y);g.stroke();for(let x=(y/13%2)*10;x<128;x+=20){g.strokeStyle='#20272f';g.beginPath();g.arc(x,y,10,0,Math.PI);g.stroke()}}}),
