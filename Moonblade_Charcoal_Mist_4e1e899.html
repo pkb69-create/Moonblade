@@ -2032,7 +2032,7 @@ function updateSpeedTrails(dt,speed){
  if(speed>10&&P.y<2&&moonbladeSpeedTrailClock<=0){
   moonbladeSpeedTrailClock=.085;const backX=-P.vx/(speed||1),backZ=-P.vz/(speed||1),cx=P.x*ws,cz=P.z*ws;
   for(let i=0;i<2;i++){
-   const side=i?1:-1,offset=side*.19,baseY=GY+(.86+i*.42),len=Math.min(3.6,1.1+speed*.1)*ws;
+   const side=i?1:-1,offset=side*.19,baseY=gh(P.x,P.z)+(.86+i*.42),len=Math.min(3.6,1.1+speed*.1)*ws;
    const a=new THREE.Vector3(cx+backX*.16*ws-backZ*offset,baseY,cz+backZ*.16*ws+backX*offset);
    const b=new THREE.Vector3(a.x+backX*len,baseY+(i?.1:-.06),a.z+backZ*len);
    const geo=new THREE.BufferGeometry().setFromPoints([a,b]),mat=new THREE.LineBasicMaterial({color:i?'#d9efff':'#ffffff',transparent:true,opacity:.105,depthWrite:false,blending:THREE.AdditiveBlending});
