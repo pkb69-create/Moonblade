@@ -472,7 +472,8 @@ function regionalHouse(x,z,roof,scale=1){
  // Hanging entrance lantern.
  mesh(new THREE.BoxGeometry(.48*scale,.62*scale,.48*scale),'#d89a4b',0,2.65*scale,3.05*scale,g);
  if(scale>1){mesh(new THREE.BoxGeometry(4.6*scale,2.6*scale,4.4*scale),'#e8dfcf',0,5.9*scale,0,g);mesh(new THREE.BoxGeometry(6.2*scale,.35*scale,6.0*scale),tile,0,7.25*scale,0,g);const cap=mesh(new THREE.ConeGeometry(3.7*scale,1.25*scale,4),tile,0,8.0*scale,0,g);cap.rotation.y=Math.PI/4;}
- SOL.push({x,z,halfW:3.05*scale,halfD:2.95*scale,baseY:y,topY:(scale>1?8.7:5.85)*scale,kind:'building'});
+ const twoStorey=scale>1;
+ SOL.push({x,z,halfW:3.75*scale,halfD:3.55*scale,roofHalfW:3.75*scale,roofHalfD:3.55*scale,baseY:y,roofBaseY:(twoStorey?7.425:4.24)*scale,roofPeakY:(twoStorey?8.625:5.8)*scale,roofRadius:6.44*scale,kind:'building'});
 }
 function regionalSettlement(name,x,z,roof,layout=0){
  const offsets=layout===0?[[0,0],[-11,2],[10,4],[-5,13],[7,-11]]:layout===1?[[0,0],[-12,-5],[11,-7],[-4,12],[12,12],[0,-15]]:[[0,0],[-10,0],[10,0],[-5,12],[6,-12]];
@@ -1118,7 +1119,7 @@ function pose(g,T,k,st,t,c){
  const run=cl((k-.42)/.45,0,1),spd=Math.min(1,k/.35),id=1-spd,sr=(U.sw&&U.drawn)?run:0;
  motion(U,g);
  const ry=g.rotation.y-(U.spin||0),dr=U.ry==null?0:wrap(ry-U.ry);U.ry=ry;U.tr=(U.tr||0)+(cl(dr/Math.max(FDT,.004),-8,8)-(U.tr||0))*Math.min(1,FDT*10);const tr=U.tr;
- const air=U.air?1:0;U.ab=(U.ab||0)+(air-(U.ab||0))*Math.min(1,FDT*16);if(U.wasAir&&!air)U.land=.28;U.wasAir=air;U.land=Math.max(0,(U.land||0)-FDT);
+ const air=U.air?1:0;U.ab=(U.ab||0)+(air-(U.ab||0))*Math.min(1,FDT*16);if(U.wasAir&&!air)U.land=.38;U.wasAir=air;U.land=Math.max(0,(U.land||0)-FDT);
  U.gp+=FDT*(4.2+run*6.3+sr*.8)*Math.min(1,k*3);
  const ph=U.gp,s=Math.sin(ph),cs=Math.cos(ph),amp=(.5+.55*run+.15*sr)*spd,th0=s*amp-.12*run*spd,th1=-s*amp-.12*run*spd;
  const kn=q=>(.1+Math.max(0,-Math.cos(q))*(.85+.95*run+.3*sr))*spd+.04;
@@ -1152,8 +1153,8 @@ function pose(g,T,k,st,t,c){
   if(sr<=0){A[1].rotation.x=lp(A[1].rotation.x,-1.2+.5*fl,w);A[1].f.rotation.x=lp(A[1].f.rotation.x,-.9,w)}
   T0.rotation.x=lp(T0.rotation.x,.25+.2*run*spd-.1*up,w);U.bob=lp(U.bob,0,w)}
  // landing absorb
- const lq=U.land/.28;
- if(lq>0){L[0].s.rotation.x+=1.0*lq;L[1].s.rotation.x+=1.0*lq;L[0].rotation.x-=.5*lq;L[1].rotation.x-=.4*lq;T0.rotation.x+=.3*lq;T0.position.y-=.13*lq;A[0].rotation.x-=.5*lq;U.bob-=.05*lq}
+ const lq=U.land/.38;
+ if(lq>0){L[0].s.rotation.x+=1.18*lq;L[1].s.rotation.x+=1.18*lq;L[0].rotation.x-=.62*lq;L[1].rotation.x-=.54*lq;T0.rotation.x+=.38*lq;T0.position.y-=.19*lq;A[0].rotation.x-=.62*lq;A[1].rotation.x+=.18*lq;U.bob-=.075*lq}
  if(U.pt)U.pt.rotation.x=.4+Math.min(1.1,k*.8)+Math.sin(T*7)*.12*(k+.3);
  if(U.wings)U.wings.forEach((wg,i)=>wg.rotation.y=(i?-1:1)*(.5+Math.sin(T*18)*.5));
  if(U.tl)U.tl.rotation.y=Math.sin(T*4)*.5;
@@ -1415,6 +1416,7 @@ function demon(k,x,z){
 function spawn(n,kinds){for(let i=0;i<n;i++){const a=Math.random()*6.283,r=18+Math.random()*22;demon(kinds[Math.floor(Math.random()*kinds.length)],Math.cos(a)*r,Math.sin(a)*r)}}
 // ---- state ----
 const P={x:0,y:0,z:6,vx:0,vz:0,vy:0,face:Math.PI};
+const moonbladeDust=[];let moonbladeDustClock=0;const moonbladeDustGeo=new THREE.SphereGeometry(.105,5,4);
 const S={en:0,swing:0,buf:0,shake:0,field:null,cur:0,xp:0,lvl:1,kills:0,lastC:0,unl:0,stage:-1,nrg:100,nrgMax:100,nrgRegen:9,stats:{spd:0,str:0,sta:0},ch:0,skCD:0,hurtT:0,dash:0,fightStyle:'sword',martialCD:0,roll:0,rollCD:0,inv:0,at:0,aT:1,c:0,cw:0,sk:0,ult:0,talk:false};
 let yaw=0,pitch=.30,dlg=null,di=0,dcb=null,over=false,area=0,shiftLock=true;const K={};let jx=0,jy=0,jumpReq=false;
 const CAMERA_KEY='moonblade_camera_v3';
@@ -2067,22 +2069,26 @@ function loop(now){
   const ox=P.x,oz=P.z;P.x+=P.vx*dt;P.z+=P.vz*dt;const dvOn=S.dv&&S.dv.t>0;
   if(dvOn){S.dv.t-=dt;P.x+=S.dv.x*dt;P.z+=S.dv.z*dt;for(const e of enemies)if(!e.dead&&!S.dv.h.has(e)&&Math.hypot(e.x-P.x,e.z-P.z)<2.2+e.s){S.dv.h.add(e);dmg(e,S.dv.a);if(S.dv.b)e.burn=S.dv.b}}
   if(shiftLock&&S.roll<=0&&!dvOn){const ta=yaw+Math.PI;let df=ta-P.face;df=Math.atan2(Math.sin(df),Math.cos(df));P.face+=df*Math.min(1,dt*18)}else if(Math.hypot(tx,tz)>.6&&S.roll<=0&&!dvOn){const ta=Math.atan2(tx,tz);let df=ta-P.face;df=Math.atan2(Math.sin(df),Math.cos(df));P.face+=df*Math.min(1,dt*16)}
-  if(jumpReq){if(P.y<=.02){P.vy=19.5;P.jumpCount=1}else if((P.jumpCount||0)<2){P.vy=18.5;P.jumpCount=2;fx(P.x,P.z,'#b9eaff',1.55)}jumpReq=false}
+  if(jumpReq){if(P.y<=.02){P.vy=13.2;P.jumpCount=1}else if((P.jumpCount||0)<2){P.vy=12.6;P.jumpCount=2;fx(P.x,P.z,'#b9eaff',1.1)}jumpReq=false}
   const prevJumpY=P.y,prevGroundY=gh(ox,oz);
-  P.vy-=30*dt;P.y=Math.max(0,P.y+P.vy*dt);if(P.y===0&&P.vy<0){P.vy=0;P.jumpCount=0}
+  P.vy-=30*dt*(P.vy<0?2:1);P.y=Math.max(0,P.y+P.vy*dt);if(P.y===0&&P.vy<0){P.vy=0;P.jumpCount=0}
   const playerGroundY=gh(P.x,P.z),playerWorldFeet=playerGroundY+P.y,previousWorldFeet=prevGroundY+prevJumpY;
   for(const s of SOL){
    if(s.h&&area>0)continue;
    if(s.halfW!=null&&s.halfD!=null){
     const dx=P.x-s.x,dz=P.z-s.z,px=s.halfW+.4,pz=s.halfD+.4;
     if(Math.abs(dx)<px&&Math.abs(dz)<pz){
-     if(s.kind==='building'&&s.topY!=null){
-      const roofWorldY=(s.baseY==null?gh(s.x,s.z):s.baseY)+s.topY;
-      // Compare absolute world-space foot height, not the player's terrain-relative jump offset.
-      if(P.vy<=0&&previousWorldFeet>=roofWorldY-.42&&playerWorldFeet<=roofWorldY+.22){
+     if(s.kind==='building'&&s.roofPeakY!=null){
+      const adx=Math.abs(dx),adz=Math.abs(dz);
+      const eaveTop=s.roofBaseY;
+      const slopeTop=s.roofPeakY-(s.roofPeakY-eaveTop)*Math.min(1,(adx+adz)/(s.roofRadius||6.44));
+      const roofLocalY=Math.max(eaveTop,slopeTop);
+      const roofWorldY=(s.baseY==null?gh(s.x,s.z):s.baseY)+roofLocalY;
+      const onRoof=adx<=(s.roofHalfW||s.halfW)&&adz<=(s.roofHalfD||s.halfD);
+      if(onRoof&&P.vy<=0&&previousWorldFeet>=roofWorldY-.38&&playerWorldFeet<=roofWorldY+.2){
        P.y=Math.max(0,roofWorldY-playerGroundY);P.vy=0;P.jumpCount=0;
-      }else if(playerWorldFeet>=roofWorldY-.28){
-       // The player is above the roof plane: allow walking across the roof.
+      }else if(onRoof&&playerWorldFeet>=roofWorldY-.22){
+       // Stay supported by the actual sloped roof, not an imaginary flat roof plane.
       }else{
        const pushX=px-Math.abs(dx),pushZ=pz-Math.abs(dz);
        if(pushX<pushZ)P.x=s.x+Math.sign(dx||1)*px;
@@ -2098,6 +2104,25 @@ function loop(now){
     const dx=P.x-s.x,dz=P.z-s.z,d=Math.hypot(dx,dz);
     if(d<s.r+.4){const safe=d||.001;P.x=s.x+dx/safe*(s.r+.4);P.z=s.z+dz/safe*(s.r+.4)}
    }
+  }
+
+  // Small trailing footfall puffs; tint shifts with the terrain region.
+  const runSpeed=Math.hypot(P.vx,P.vz);
+  if(P.y<.08&&runSpeed>4.1){
+   moonbladeDustClock-=dt;
+   if(moonbladeDustClock<=0){
+    moonbladeDustClock=.105;
+    const backX=-P.vx/(runSpeed||1),backZ=-P.vz/(runSpeed||1);
+    const region=zoneOf(P.x,P.z),dustColor=([8,9,12].includes(region)?'#b9c0c2':[7,13,14].includes(region)?'#c8b99c':'#a88b6c');
+    const mat=new THREE.MeshBasicMaterial({color:dustColor,transparent:true,opacity:.34,depthWrite:false});
+    const puff=new THREE.Mesh(moonbladeDustGeo,mat);puff.position.set(P.x+backX*.42+(Math.random()-.5)*.3,gh(P.x,P.z)+.12,P.z+backZ*.42+(Math.random()-.5)*.3);
+    const sc=.65+Math.random()*.55;puff.scale.set(sc,.55*sc,sc);scene.add(puff);moonbladeDust.push({mesh:puff,life:.48,max:.48,vx:backX*(.45+Math.random()*.35),vz:backZ*(.45+Math.random()*.35)});
+   }
+  }else moonbladeDustClock=0;
+  for(let i=moonbladeDust.length-1;i>=0;i--){
+   const d=moonbladeDust[i];d.life-=dt;d.mesh.position.x+=d.vx*dt;d.mesh.position.z+=d.vz*dt;d.mesh.position.y+=dt*.42;
+   const q=Math.max(0,d.life/d.max);d.mesh.material.opacity=.34*q;d.mesh.scale.multiplyScalar(1+dt*1.25);
+   if(d.life<=0){scene.remove(d.mesh);d.mesh.material.dispose();moonbladeDust.splice(i,1)}
   }
   const rx0=P.x-WC.x,rz0=P.z-WC.z,rr=Math.hypot(rx0,rz0);if(rr>WR-4){P.x=WC.x+rx0*(WR-4)/rr;P.z=WC.z+rz0*(WR-4)/rr}
   if(P.y<gh(P.x,P.z)-gh(P.x,P.z)+.6&&!okMove(ox,oz,P.x,P.z)){if(okMove(ox,oz,P.x,oz))P.z=oz;else if(okMove(ox,oz,ox,P.z))P.x=ox;else{P.x=ox;P.z=oz}}
