@@ -1198,7 +1198,7 @@ function pose(g,T,k,st,t,c){
  U.wasSprinting=!!U.sprinting;U.prevMove=movingNow?1:0;U.runAnt=Math.max(0,(U.runAnt||0)-FDT);
  const ant=cl((U.runAnt||0)/.22,0,1);
  U.br=(U.br||0)+(Math.max(0,U.kS-kRaw)*2.2-(U.br||0))*Math.min(1,FDT*8);const br=Math.min(.6,U.br);
- const run=cl((k-.42)/.45,0,1),spd=Math.min(1,k/.35),id=1-spd,sr=(U.sw&&U.drawn)?run:0;
+ const run=cl((k-.42)/.45,0,1),spd=Math.min(1,k/.35),id=1-spd,sr=U.sw?run:0;
  motion(U,g);
  const ry=g.rotation.y-(U.spin||0),dr=U.ry==null?0:wrap(ry-U.ry);U.ry=ry;U.tr=(U.tr||0)+(cl(dr/Math.max(FDT,.004),-8,8)-(U.tr||0))*Math.min(1,FDT*10);const tr=U.tr;
  const air=U.air?1:0;U.ab=(U.ab||0)+(air-(U.ab||0))*Math.min(1,FDT*16);if(U.wasAir&&!air)U.land=.38;U.wasAir=air;U.land=Math.max(0,(U.land||0)-FDT);
@@ -2289,7 +2289,7 @@ function loop(now){
   if(delta>maxDelta&&delta>0){P.vx+=ax/delta*maxDelta;P.vz+=az/delta*maxDelta}else{P.vx=tx;P.vz=tz}
   const ox=P.x,oz=P.z;P.x+=P.vx*dt;P.z+=P.vz*dt;const dvOn=S.dv&&S.dv.t>0;
   if(dvOn){S.dv.t-=dt;P.x+=S.dv.x*dt;P.z+=S.dv.z*dt;for(const e of enemies)if(!e.dead&&!S.dv.h.has(e)&&Math.hypot(e.x-P.x,e.z-P.z)<2.2+e.s){S.dv.h.add(e);dmg(e,S.dv.a);if(S.dv.b)e.burn=S.dv.b}}
-  if(shiftLock&&S.roll<=0&&!dvOn){const ta=yaw+Math.PI;let df=ta-P.face;df=Math.atan2(Math.sin(df),Math.cos(df));P.face+=df*Math.min(1,dt*18)}else if(Math.hypot(tx,tz)>.6&&S.roll<=0&&!dvOn){const ta=Math.atan2(tx,tz);let df=ta-P.face;df=Math.atan2(Math.sin(df),Math.cos(df));P.face+=df*Math.min(1,dt*(Math.abs(df)>.5?34:22))}
+  if(shiftLock&&S.roll<=0&&!dvOn){const ta=yaw+Math.PI;let df=ta-P.face;df=Math.atan2(Math.sin(df),Math.cos(df));P.face+=df*Math.min(1,dt*32)}else if(Math.hypot(tx,tz)>.6&&S.roll<=0&&!dvOn){const ta=Math.atan2(tx,tz);let df=ta-P.face;df=Math.atan2(Math.sin(df),Math.cos(df));P.face+=df*Math.min(1,dt*(Math.abs(df)>.5?34:22))}
   if(jumpReq){const jumpScale=Math.max(.5,Math.min(2.5,window.MOONBLADE_JUMP_MULTIPLIER||1));if(P.y<=.02){P.airWorldY=gh(P.x,P.z)+P.y;P.vy=24.25*jumpScale;P.jumpCount=1}else if((P.jumpCount||0)<2){if(P.airWorldY==null)P.airWorldY=gh(P.x,P.z)+P.y;P.vy=23.56*jumpScale;P.jumpCount=2;P.flipDur=.72;P.flipT=P.flipDur;fx(P.x,P.z,'#b9eaff',1.1)}jumpReq=false}
   const prevJumpY=P.y,prevGroundY=gh(ox,oz),wasAirborne=P.airWorldY!==null||P.y>.02||P.vy>0,playerGroundY=gh(P.x,P.z);
   const previousWorldFeet=wasAirborne?(P.airWorldY==null?prevGroundY+P.y:P.airWorldY):prevGroundY+P.y;
