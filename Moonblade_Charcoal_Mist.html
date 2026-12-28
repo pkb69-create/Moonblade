@@ -2125,7 +2125,7 @@ function loop(now){
   const fx_=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);
   let sp=h.spd*(1+.04*S.stats.spd)*(RACE_DATA[S.race]?.speed||1)*(S.at>0&&!h.ranged?.55:1);const sprinting=!!K.shift&&performance.now()-(window.MOONBLADE_SHIFT_DOWN||0)>.18*1000&&Math.hypot(ix,iy)>.1;if(sprinting)sp*=1.48;if(S.dash>0){S.dash-=dt;sp=24}
   const airborne=P.y>.05,airTarget=airborne?sp*.62:sp;
-  let tx=(rx*ix+fx_*iy)*airTarget,tz=(rz*ix+fz_*iy)*airTarget;
+  let tx=(rx*ix+fx_*iy)*airTarget,tz=(rz*ix+fz*iy)*airTarget;
   if(S.roll>0){S.roll-=dt;tx=S.rv[0]*17;tz=S.rv[1]*17}
   const ax=tx-P.vx,az=tz-P.vz,delta=Math.hypot(ax,az),accel=S.roll>0?140:airborne?17:(Math.hypot(ix,iy)>.01?54:34),maxDelta=accel*dt;
   if(delta>maxDelta&&delta>0){P.vx+=ax/delta*maxDelta;P.vz+=az/delta*maxDelta}else{P.vx=tx;P.vz=tz}
