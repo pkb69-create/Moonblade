@@ -1188,6 +1188,7 @@ function clothUpd(U,T,ch,side,F,lat,clip,pitch,seed){
   s.g.rotation.x=s.a;s.g.rotation.z=s.b}}
 function pose(g,T,k,st,t,c){
  const U=g.userData,L=U.legs,A=U.arms,R=A[1],Lf=A[0],T0=U.torso;
+ L[0].position.set(-.24,.98,0);L[1].position.set(.24,.98,0);
  if(!U.J){initJ(U);U.kS=Math.min(1.4,k);U.snap=true}
  // smoothed locomotion speed: gentle ramp up, softer ramp down, plus a braking impulse when stopping
  const kRaw=Math.min(3.6,k);U.kS+=(kRaw-U.kS)*Math.min(1,FDT*(kRaw>U.kS?10:9));k=U.kS;
@@ -1198,7 +1199,7 @@ function pose(g,T,k,st,t,c){
  U.wasSprinting=!!U.sprinting;U.prevMove=movingNow?1:0;U.runAnt=Math.max(0,(U.runAnt||0)-FDT);
  const ant=cl((U.runAnt||0)/.22,0,1);
  U.br=(U.br||0)+(Math.max(0,U.kS-kRaw)*2.2-(U.br||0))*Math.min(1,FDT*8);const br=Math.min(.6,U.br);
- const run=cl((k-.42)/.45,0,1),spd=Math.min(1,k/.35),id=1-spd,sr=U.sw?run:0;
+ const run=cl((k-.42)/.45,0,1),spd=Math.min(1,k/.35),id=1-spd,sr=(U.sw&&U.drawn)?run:0;
  motion(U,g);
  const ry=g.rotation.y-(U.spin||0),dr=U.ry==null?0:wrap(ry-U.ry);U.ry=ry;U.tr=(U.tr||0)+(cl(dr/Math.max(FDT,.004),-8,8)-(U.tr||0))*Math.min(1,FDT*10);const tr=U.tr;
  const air=U.air?1:0;U.ab=(U.ab||0)+(air-(U.ab||0))*Math.min(1,FDT*16);if(U.wasAir&&!air)U.land=.38;U.wasAir=air;U.land=Math.max(0,(U.land||0)-FDT);
@@ -1213,6 +1214,7 @@ function pose(g,T,k,st,t,c){
  if(sr>0){
   // Dominant hand stays close to the katana guard at the waist; the free arm provides the running counter-swing.
   R.rotation.set(R.rotation.x*(1-sr)-.46*sr,0,-.08-.14*sr-tr*.018*sr);R.f.rotation.x=R.f.rotation.x*(1-sr)-.48*sr;
+  if(U.sw&&U.drawn)U.sw.rotation.set(Math.PI*5/6,0,0);
   A[0].rotation.set(-s*(.95+.48*run)*spd,0,.1+.07*Math.max(0,cs));
   A[0].f.rotation.x=-(.24+.5*Math.max(0,Math.sin(ph+1)))*spd;
  }
@@ -1220,6 +1222,7 @@ function pose(g,T,k,st,t,c){
  T0.rotation.set(lean+Math.sin(T*1.7)*.02*id-br*.5,-s*(.1+.22*run)*spd+tr*.04*spd,s*.035*spd+Math.sin(T*.9)*.02*id);
  T0.position.set(s*.03*spd,1.05-.07*sr*spd+Math.sin(T*1.8)*.018*id-Math.abs(cs)*(.03+.05*run)*spd,0);
  U.head.rotation.set(-lean*.85+br*.3+Math.sin(T*1.1)*.03*id,s*(.1+.2*run)*spd+Math.sin(T*.5)*.06*id+cl(tr*.06,-.35,.35)*spd,0);
+ if(U.sw&&U.drawn&&sr<=0&&!ATKS.includes(st)&&st!=='dodge')U.sw.rotation.set(Math.PI,0,0);
  // Weight drops before take-off: torso dips, hips load, arms counterbalance, then recover into the run.
  if(ant>0){
   T0.rotation.x-=.24*ant;T0.position.y-=.105*ant;
@@ -1263,33 +1266,47 @@ function pose(g,T,k,st,t,c){
  case 'buff':Lf.rotation.set(-2.5,0,.6);R.rotation.set(-2.5,0,-.6);U.head.rotation.x=-.4;break;
  case 'dash':T0.rotation.x=.7;Lf.rotation.x=R.rotation.x=1.3;L[0].rotation.x=-1;L[1].rotation.x=.9;break;
  case 'ult':Lf.rotation.set(-3,0,.4);R.rotation.set(-3,0,-.4);U.head.rotation.x=-.4;break;
- case 'roll':{const th=t*6.2832,q=Math.sin(t*3.14159),hp=g.rotation.y,wr=Math.min(1,t*4.5,(1-t)*4.5);L[0].rotation.x=lp(L[0].rotation.x,-1.7*q,wr);L[1].rotation.x=lp(L[1].rotation.x,-1.7*q,wr);L[0].s.rotation.x=lp(L[0].s.rotation.x,2.1*q,wr);L[1].s.rotation.x=lp(L[1].s.rotation.x,2.1*q,wr);A[0].rotation.set(lp(A[0].rotation.x,-1.3*q,wr),0,lp(A[0].rotation.z,.3,wr));A[1].rotation.set(lp(A[1].rotation.x,-1.3*q,wr),0,lp(A[1].rotation.z,-.3,wr));A[0].f.rotation.x=lp(A[0].f.rotation.x,-1.7*q,wr);A[1].f.rotation.x=lp(A[1].f.rotation.x,-1.7*q,wr);T0.rotation.x=lp(T0.rotation.x,1*q,wr);U.head.rotation.x=lp(U.head.rotation.x,.6*q,wr);g.rotation.x=th;g.position.y+=.95-.95*Math.cos(th);const dz=-.95*Math.sin(th);g.position.x+=dz*Math.sin(hp);g.position.z+=dz*Math.cos(hp);U.bob=0;break}
- case 'flip':{const f=ez(t);g.rotation.x=f*Math.PI*2;T0.rotation.x=.2+.08*Math.sin(f*Math.PI);T0.position.y-=.035*Math.sin(f*Math.PI);L[0].rotation.x=-.95+.18*Math.sin(f*Math.PI*2);L[1].rotation.x=-.82-.16*Math.sin(f*Math.PI*2);L[0].s.rotation.x=1.1;L[1].s.rotation.x=1.05;A[0].rotation.set(-1.05,0,.22);A[1].rotation.set(-1.05,0,-.22);A[0].f.rotation.x=A[1].f.rotation.x=-.55;U.bob=0;break}
+ case 'dodge':{
+  const pull=1-cl(t,0,1);T0.rotation.set(.82*pull,0,0);T0.position.y-=.08*pull;U.bob=0;
+  A[0].rotation.set(.7*pull,0,.34*pull);A[1].rotation.set(.62*pull,0,-.3*pull);
+  A[0].f.rotation.x=-.55*pull;A[1].f.rotation.x=-.5*pull;
+  L[0].rotation.set(-.72*pull,0,-.06);L[1].rotation.set(.58*pull,0,.06);
+  L[0].s.rotation.x=.9*pull;L[1].s.rotation.x=.28*pull;
+  L[0].fo.rotation.x=-.28*pull;L[1].fo.rotation.x=.15*pull;break
+ }
+ case 'flip':{
+  const f=ez(t);g.rotation.z=f*Math.PI*2;T0.rotation.x=.2+.08*Math.sin(f*Math.PI);
+  T0.position.y-=.035*Math.sin(f*Math.PI);
+  L[0].rotation.x=-.95+.18*Math.sin(f*Math.PI*2);L[1].rotation.x=-.82-.16*Math.sin(f*Math.PI*2);
+  L[0].s.rotation.x=1.1;L[1].s.rotation.x=1.05;
+  A[0].rotation.set(-1.05,0,.22);A[1].rotation.set(-1.05,0,-.22);
+  A[0].f.rotation.x=A[1].f.rotation.x=-.55;U.bob=0;break
+ }
  case 'draw':{const a=Math.min(1,t/.5),u=t<.5?0:1-Math.pow(1-(t-.5)/.5,3);R.rotation.set(-.5-u,0,-1.3*(a<.5?2*a*a:1-Math.pow(-2*a+2,2)/2)+u*1.2);R.f.rotation.x=-.9+.7*u;Lf.rotation.set(0,0,.4);T0.rotation.y=.2-u*.4;break}
  case 'sheath':{const q=Math.min(1,t/.55),u=q<.5?2*q*q:1-Math.pow(-2*q+2,2)/2,wv=t<.55?0:(t-.55)/.45;R.rotation.set(-1.5+u*.9,0,-.1-u*1.2);R.f.rotation.x=-.2-.7*u+.15*Math.sin(wv*3.14);Lf.rotation.set(0,0,.4);T0.rotation.y=.1*u;break}
  case 'hurt':g.rotation.x=-.35*Math.sin(t*3.14);U.head.rotation.x=-.4*S2;T0.rotation.x=-.3*S2;break;
  case 'dead':g.rotation.x=-Math.min(1,t*2)*1.5;break;
  }
- // Combat footwork: step-in, pivot/replant and a committed finishing lunge, rather than static legs.
+ // Combat footwork: planted lead-step, rear-foot drive, pivot and recovery.
  if(['atk','slash','thrust','slam','spin','skill'].includes(st)){
-  const pulse=Math.sin(t*Math.PI),recoil=Math.sin(t*Math.PI*2),side=c===1?1:c===2?-1:0;
-  if(c===0){
-   L[0].rotation.x-=.22+.25*pulse;L[1].rotation.x+=.16+.18*pulse;
-   L[0].s.rotation.x+=.28*pulse;L[1].s.rotation.x+=.12*(1-pulse);
-   L[0].rotation.y-=.12*pulse;L[1].rotation.y+=.08*pulse;
-  }else if(c===1){
-   L[0].rotation.x+=.18*recoil-.12*pulse;L[1].rotation.x-=.24*recoil+.16*pulse;
-   L[0].s.rotation.x+=.16*(1-pulse);L[1].s.rotation.x+=.34*pulse;
-   L[0].rotation.y+=.2*pulse;L[1].rotation.y-=.16*pulse;
-  }else{
-   L[0].rotation.x-=.42*pulse;L[1].rotation.x+=.32*pulse;
-   L[0].s.rotation.x+=.48*pulse;L[1].s.rotation.x+=.08*(1-pulse);
-   L[0].rotation.y-=.13*pulse;L[1].rotation.y+=.13*pulse;
-   T0.position.y-=.055*pulse;
-  }
-  if(st==='thrust'||st==='slam'){L[0].rotation.x-=.24*pulse;L[1].rotation.x+=.2*pulse;L[0].s.rotation.x+=.25*pulse}
-  if(st==='spin'){L[0].rotation.y+=.28*Math.sin(t*Math.PI*2);L[1].rotation.y-=.28*Math.sin(t*Math.PI*2)}
-  L[0].fo.rotation.x-=.08*pulse;L[1].fo.rotation.x+=.06*pulse;T0.rotation.y+=side*.12*pulse;
+  const phase=cl(t,0,1),drive=Math.sin(Math.PI*phase),recover=Math.sin(Math.PI*cl((phase-.42)/.58,0,1)),side=c===1?1:c===2?-1:0;
+  const lead=c===1?1:0,rear=1-lead,leadLeg=L[lead],rearLeg=L[rear];
+  leadLeg.position.z=.10+.34*drive;rearLeg.position.z=-.12-.18*drive;
+  leadLeg.position.x=(lead===0?-.24:.24)-side*.07*drive;
+  rearLeg.position.x=(rear===0?-.24:.24)+side*.08*drive;
+  leadLeg.rotation.x=-.14-.32*drive+.14*recover;rearLeg.rotation.x=.12+.2*drive-.12*recover;
+  leadLeg.s.rotation.x=.18+.38*drive;rearLeg.s.rotation.x=.24+.12*(1-drive);
+  leadLeg.rotation.y=-side*.16*drive;rearLeg.rotation.y=side*.22*drive;
+  leadLeg.fo.rotation.y=side*.24*drive;rearLeg.fo.rotation.y=-side*.18*drive;
+  if(c===2){leadLeg.position.z+=.16*drive;leadLeg.rotation.x-=.16*drive;leadLeg.s.rotation.x+=.22*drive;T0.position.y-=.055*drive}
+  if(st==='thrust'||st==='slam'){leadLeg.position.z+=.1*drive;rearLeg.rotation.x+=.16*drive;rearLeg.s.rotation.x+=.18*drive}
+  if(st==='spin'){L[0].rotation.y+=.32*Math.sin(phase*Math.PI*2);L[1].rotation.y-=.32*Math.sin(phase*Math.PI*2)}
+  T0.rotation.y+=side*.14*drive;
+ } // Sword swings travel through a curved shoulder-to-wrist arc.
+ if(U.sw&&U.drawn&&(st==='atk'||st==='slash'||st==='thrust')){
+  const u=cl(t,0,1),arc=Math.sin(Math.PI*u),side=U.swingSide||1,sweep=(u-.5)*1.18;
+  R.rotation.z+=side*(.34-sweep*.88);R.rotation.y+=side*(.08+.28*arc);
+  R.f.rotation.z+=side*(.12+.46*arc);R.f.rotation.x-=.22*arc;T0.rotation.y+=side*sweep*.34;
  }
  // Sword anticipation: load the hips and draw the blade arm back before the hit phase.
  if(st==='atk'){
@@ -1307,20 +1324,20 @@ function pose(g,T,k,st,t,c){
  lag.bodyV+=((bodyTarget-lag.body)*72-lag.bodyV*15)*FDT;lag.body+=lag.bodyV*FDT;
  lag.armV+=((armTarget-lag.arm)*64-lag.armV*14)*FDT;lag.arm+=lag.armV*FDT;
  lag.headV+=((headTarget-lag.head)*58-lag.headV*13)*FDT;lag.head+=lag.headV*FDT;
- const lagWeight=st==='atk'?.38:st==='roll'?.2:1;
+ const lagWeight=st==='atk'?.38:st==='dodge'?.2:1;
  T0.rotation.z+=lag.body*lagWeight;A[0].rotation.x+=lag.arm*lagWeight;A[1].rotation.x-=lag.arm*.65*lagWeight;U.head.rotation.y+=lag.head*lagWeight;
  face(U,T,st,k);
  // joint smoothing (snaps once after a hero switch so a freshly shown hero never blends from a stale pose)
- const al=U.snap?1:Math.min(1,FDT*((K||st==='draw'||st==='sheath'||st==='roll')?30:16));U.snap=false;
+ const al=U.snap?1:Math.min(1,FDT*((K||st==='draw'||st==='sheath'||st==='dodge')?30:16));U.snap=false;
  for(let i=0;i<U.J.length;i++){const j=U.J[i],p=U.pv[i];p[0]+=(j.rotation.x-p[0])*al;p[1]+=(j.rotation.y-p[1])*al;p[2]+=(j.rotation.z-p[2])*al;j.rotation.set(p[0],p[1],p[2])}
  // fabric: chained segments driven by the character's velocity, acceleration, turning and body pitch
- if(U.cB||U.cC){const vf=U.vf||0,vr=U.vr||0,lift=cl(-(U.vy||0)*.045,-.3,.5),F=cl(vf*.12,-.3,.9)+lift+(st==='roll'?.3:0),lat=vr+tr*2,
-  clip=U.cl=(U.cl||0)+((ATKS.includes(st)?1:st==='roll'?2:0)-(U.cl||0))*Math.min(1,FDT*12),pit=T0.rotation.x,sd=U.seed;
+ if(U.cB||U.cC){const vf=U.vf||0,vr=U.vr||0,lift=cl(-(U.vy||0)*.045,-.3,.5),F=cl(vf*.12,-.3,.9)+lift+(st==='dodge'?.3:0),lat=vr+tr*2,
+  clip=U.cl=(U.cl||0)+((ATKS.includes(st)?1:st==='dodge'?2:0)-(U.cl||0))*Math.min(1,FDT*12),pit=T0.rotation.x,sd=U.seed;
   if(U.cB)clothUpd(U,T,U.cB,0,F,lat,clip,pit,sd);if(U.cL)clothUpd(U,T,U.cL,-1,F*.6,lat,clip,pit*.5,sd+1);if(U.cR)clothUpd(U,T,U.cR,1,F*.6,lat,clip,pit*.5,sd+2);if(U.cC)clothUpd(U,T,U.cC,0,F,lat,clip,pit,sd)}
  g.position.y+=U.bob||0;
 }
 function applyFootIK(g,worldScale){
- const U=g.userData;if(!U.legs||U.legs.length<2||P.y>.08||S.roll>0||S.mv||S.at>0)return;
+ const U=g.userData;if(!U.legs||U.legs.length<2||P.y>.08||S.dodge>0||S.mv||S.at>0)return;
  g.updateMatrixWorld(true);
  for(let i=0;i<2;i++){
   const leg=U.legs[i],phase=(U.gp||0)+(i?Math.PI:0),stance=cl((Math.cos(phase)+.18)*1.35,0,1);
@@ -1500,7 +1517,7 @@ let activeMoveSet=-1;
 const CDT=CH.map(()=>Array(7).fill(0));let flds=[];
 function doMove(i){
  if(creator.style==='Untrained'){banner('Find a Breathing Master to learn your first style.');return}
- const m=MV[activeMoveSet]?.[i];if(!m||S.talk||over||party[S.cur].hp<=0||CDT[0][i]>0||S.roll>0)return;if(i>=S.unl){banner('Locked. Keep progressing the story.');return}if(needSword(()=>doMove(i)))return;
+ const m=MV[activeMoveSet]?.[i];if(!m||S.talk||over||party[S.cur].hp<=0||CDT[0][i]>0||S.dodge>0)return;if(i>=S.unl){banner('Locked. Keep progressing the story.');return}if(needSword(()=>doMove(i)))return;
  {const cost=Math.round(10+m.cd*2.2);if(S.nrg<cost){banner('[SYSTEM] Not enough energy ('+cost+')');return}S.nrg-=cost}
  CDT[0][i]=m.cd;S.at=0;S.lastC=performance.now();S.mv={p:m.p,t:0,dur:m.k==='multi'?m.hits*m.gap+.3:.55};
  const h=hero(),a=h.atk*pm()*m.d,f=[Math.sin(P.face),Math.cos(P.face)];
@@ -1562,7 +1579,7 @@ function spawn(n,kinds){for(let i=0;i<n;i++){const a=Math.random()*6.283,r=18+Ma
 // ---- state ----
 const P={x:0,y:0,z:6,vx:0,vz:0,vy:0,airWorldY:null,flipT:0,flipDur:.72,face:Math.PI};
 const moonbladeDust=[];let moonbladeDustClock=0;const moonbladeDustGeo=new THREE.SphereGeometry(.105,5,4);
-const S={en:0,swing:0,buf:0,shake:0,field:null,cur:0,xp:0,lvl:1,kills:0,lastC:0,unl:0,stage:-1,nrg:100,nrgMax:100,nrgRegen:9,stats:{spd:0,str:0,sta:0},ch:0,skCD:0,hurtT:0,dash:0,fightStyle:'sword',martialCD:0,roll:0,rollCD:0,inv:0,at:0,aT:1,c:0,cw:0,sk:0,ult:0,talk:false};
+const S={en:0,swing:0,buf:0,shake:0,field:null,cur:0,xp:0,lvl:1,kills:0,lastC:0,unl:0,stage:-1,nrg:100,nrgMax:100,nrgRegen:9,stats:{spd:0,str:0,sta:0},ch:0,skCD:0,hurtT:0,dash:0,fightStyle:'sword',martialCD:0,dodge:0,dodgeCD:0,inv:0,at:0,aT:1,c:0,cw:0,sk:0,ult:0,talk:false};
 let yaw=0,pitch=.30,dlg=null,di=0,dcb=null,over=false,area=0,shiftLock=true;const K={};let jx=0,jy=0,jumpReq=false;
 // Reliable keyboard state: capture movement keys before UI/loading overlays can swallow bubbling events.
 window.addEventListener('keydown',e=>{const k=String(e.key||'').toLowerCase();if(['w','a','s','d',' '].includes(k)){K[k]=true;if(k===' ')e.preventDefault()}},true);
@@ -1765,12 +1782,12 @@ const SURNAMES=[
  ['Amahara','Legendary',.10,1.08],['Tsukino','Mythic',.08,1.06],['Kurogane','Epic',.09,1.02],['Hoshizaki','Epic',.04,1.08],['Mizuhara','Rare',.05,1.03],['Kazehaya','Rare',.03,1.06],['Moriyama','Uncommon',.03,1.02],['Tachibana','Uncommon',.02,1.03],['Sakuraba','Common',.01,1.01],['Ishikawa','Common',.01,1.00]
 ];
 const RARITY_WEIGHT=[['Legendary',1],['Mythic',3],['Epic',8],['Rare',18],['Uncommon',30],['Common',40]];
-S.race=S.race||'Human';S.surname=S.surname||'Sakuraba';S.rollTokens=S.rollTokens??3;
-function surnameRoll(){if(S.rollTokens<=0){banner('No surname seals remaining');return}S.rollTokens--;const r=Math.random()*100;let acc=0,tier='Common';for(const [n,w] of RARITY_WEIGHT){acc+=w;if(r<=acc){tier=n;break}}const pool=SURNAMES.filter(x=>x[1]===tier),pick=pool[Math.floor(Math.random()*pool.length)];S.surname=pick[0];saveMeta();banner('Surname acquired: '+pick[0]+' · '+tier);showMetaPanel()}
-function saveMeta(){try{localStorage.setItem('moonblade_meta_v1',JSON.stringify({race:S.race,surname:S.surname,rollTokens:S.rollTokens,demonPath:!!S.demonPath,castleStarted:!!S.castleStarted,castleCleared:!!S.castleCleared,storyChapter:S.storyChapter||''}))}catch(e){}}
-try{const mm=JSON.parse(localStorage.getItem('moonblade_meta_v1')||'null');if(mm){S.race=RACE_DATA[mm.race]?mm.race:'Human';S.surname=mm.surname||'Sakuraba';S.rollTokens=Number.isFinite(mm.rollTokens)?mm.rollTokens:3;S.demonPath=!!mm.demonPath;S.castleStarted=!!mm.castleStarted;S.castleCleared=!!mm.castleCleared;S.storyChapter=mm.storyChapter||''}}catch(e){}
+S.race=S.race||'Human';S.surname=S.surname||'Sakuraba';S.dodgeTokens=S.dodgeTokens??3;
+function surnameRoll(){if(S.dodgeTokens<=0){banner('No surname seals remaining');return}S.dodgeTokens--;const r=Math.random()*100;let acc=0,tier='Common';for(const [n,w] of RARITY_WEIGHT){acc+=w;if(r<=acc){tier=n;break}}const pool=SURNAMES.filter(x=>x[1]===tier),pick=pool[Math.floor(Math.random()*pool.length)];S.surname=pick[0];saveMeta();banner('Surname acquired: '+pick[0]+' · '+tier);showMetaPanel()}
+function saveMeta(){try{localStorage.setItem('moonblade_meta_v1',JSON.stringify({race:S.race,surname:S.surname,rollTokens:S.dodgeTokens,demonPath:!!S.demonPath,castleStarted:!!S.castleStarted,castleCleared:!!S.castleCleared,storyChapter:S.storyChapter||''}))}catch(e){}}
+try{const mm=JSON.parse(localStorage.getItem('moonblade_meta_v1')||'null');if(mm){S.race=RACE_DATA[mm.race]?mm.race:'Human';S.surname=mm.surname||'Sakuraba';S.dodgeTokens=Number.isFinite(mm.rollTokens)?mm.rollTokens:3;S.demonPath=!!mm.demonPath;S.castleStarted=!!mm.castleStarted;S.castleCleared=!!mm.castleCleared;S.storyChapter=mm.storyChapter||''}}catch(e){}
 function showMetaPanel(){let el=$('metaPanel');if(!el){el=document.createElement('div');el.id='metaPanel';el.style.cssText='position:fixed;z-index:90;inset:8% 50% auto auto;transform:translateX(50%);width:min(420px,92vw);max-height:84vh;overflow:auto;padding:18px;background:#101827f5;border:1px solid #d7b46a;border-radius:12px;color:#f5eee1;box-shadow:0 12px 50px #000b';document.body.appendChild(el)}
- const rd=RACE_DATA[S.race]||RACE_DATA.Human,sd=SURNAMES.find(x=>x[0]===S.surname)||SURNAMES[8];el.innerHTML='<button id="metaClose" style="float:right">✕</button><h2>Bloodline & Identity</h2><p><b>Race:</b> '+S.race.replace(/([A-Z])/g,' $1')+' · '+rd.rarity+'<br>'+rd.desc+'</p><p><b>Surname:</b> '+sd[0]+' · '+sd[1]+'<br>Damage +'+Math.round(sd[2]*100)+'% · Breathing power '+Math.round((sd[3]-1)*100)+'%</p><p><b>Roll seals:</b> '+S.rollTokens+'</p><button id="rollSurname" style="padding:10px 14px;background:#d7b46a;border:0;border-radius:6px;font-weight:bold">ROLL SURNAME</button><h3>Choose race</h3><div id="raceChoices" style="display:grid;grid-template-columns:1fr 1fr;gap:7px"></div><small>Race changes combat stats. Demon is a separate path unlock; choosing it here does not skip the opening story.</small>';
+ const rd=RACE_DATA[S.race]||RACE_DATA.Human,sd=SURNAMES.find(x=>x[0]===S.surname)||SURNAMES[8];el.innerHTML='<button id="metaClose" style="float:right">✕</button><h2>Bloodline & Identity</h2><p><b>Race:</b> '+S.race.replace(/([A-Z])/g,' $1')+' · '+rd.rarity+'<br>'+rd.desc+'</p><p><b>Surname:</b> '+sd[0]+' · '+sd[1]+'<br>Damage +'+Math.round(sd[2]*100)+'% · Breathing power '+Math.round((sd[3]-1)*100)+'%</p><p><b>Roll seals:</b> '+S.dodgeTokens+'</p><button id="rollSurname" style="padding:10px 14px;background:#d7b46a;border:0;border-radius:6px;font-weight:bold">ROLL SURNAME</button><h3>Choose race</h3><div id="raceChoices" style="display:grid;grid-template-columns:1fr 1fr;gap:7px"></div><small>Race changes combat stats. Demon is a separate path unlock; choosing it here does not skip the opening story.</small>';
  $('metaClose').onclick=()=>el.remove();$('rollSurname').onclick=surnameRoll;const rc=$('raceChoices');Object.keys(RACE_DATA).filter(x=>x!=='Demon').forEach(n=>{const b=document.createElement('button');b.textContent=n.replace(/([A-Z])/g,' $1');b.style.cssText='padding:9px;background:'+(S.race===n?'#6b5130':'#263248')+';color:white;border:1px solid #65748a;border-radius:6px';b.onclick=()=>{S.race=n;saveMeta();showMetaPanel()};rc.appendChild(b)});
 }
 const SETTINGS_KEY='moonblade_graphics_v1';let graphics={preset:'Low',particles:false,shadows:false,renderDistance:320,vegetation:1};
@@ -2202,7 +2219,7 @@ function hurtP(d){
  if(p.hp<=0){p.hp=0;if(S.stage<=1&&!S.demonPath)awakenDemon();else reviveAll()}
 }
 function attack(){
- if(S.talk||over||party[S.cur].hp<=0||S.at>.1||S.roll>0||S.mv)return;const hand=S.demonPath||S.fightStyle==='martial';if(!hand&&needSword(attack))return;if(S.nrg<3)return;S.nrg-=3;
+ if(S.talk||over||party[S.cur].hp<=0||S.at>.1||S.dodge>0||S.mv)return;const hand=S.demonPath||S.fightStyle==='martial';if(!hand&&needSword(attack))return;if(S.nrg<3)return;S.nrg-=3;
  const h=hero();S.c=S.cw>0?(S.c+1)%3:0;S.cw=.9;const c=S.c;S.lastC=performance.now();const fx_=Math.sin(P.face),fz=Math.cos(P.face);
  if(hand){const dur=c===2?.58:.42;S.mv={p:c===2?'martialKick':c===1?'martialCross':'martialJab',t:0,dur};sfx('hit');const a=h.atk*pm()*(c===2?2.05:c===1?1.35:1.05)*(S.demonPath?1.18:1);fx(P.x+fx_*1.35,P.z+fz*1.35,S.demonPath?'#d94b65':'#e6c18a',c===2?3.1:2);for(const e of enemies){if(e.dead)continue;const dx=e.x-P.x,dz=e.z-P.z,d=Math.hypot(dx,dz);if(d<(c===2?4.1:3.1)+e.s&&(dx*fx_+dz*fz)/(d||1)>.05){dmg(e,a);if(c===2){e.kx+=fx_*5;e.kz+=fz*5}}}if(c===2){P.vx+=fx_*4;P.vz+=fz*4}return;}
  const swingRig=models[S.cur].userData;swingRig.swingSide=c===1?-1:1;swingRig.swingFollow=0;
@@ -2235,7 +2252,7 @@ function ult(){
  if(['Wind','Stone','Beast'].includes(style))near(15,e=>{dmg(e,a*5);e.kx+=(e.x-P.x)*.5;e.kz+=(e.z-P.z)*.5});
  if(['Love','Serpent','Sound','Moon'].includes(style))near(15,e=>dmg(e,a*5.5));
 }
-function dodge(){if(S.rollCD>0||S.talk||over)return;if(S.nrg<15){banner('[SYSTEM] Not enough energy (15)');return}S.nrg-=15;S.roll=.3;S.rollCD=.9;S.inv=.4;S.rv=[Math.sin(P.face),Math.cos(P.face)]}
+function dodge(){if(S.dodgeCD>0||S.talk||over)return;if(S.nrg<15){banner('[SYSTEM] Not enough energy (15)');return}S.nrg-=15;S.dodge=.24;S.dodgeCD=.9;S.inv=.4;S.dodgeV=[Math.sin(P.face),Math.cos(P.face)];sfx('dash')}
 function tel(x,z,r,t,d){const m=mesh(new THREE.CircleGeometry(r,28),new THREE.MeshBasicMaterial({color:'#ff2233',transparent:true,opacity:.35}),x,gh(x,z)+.08,z);m.rotation.x=-Math.PI/2;tels.push({m,x,z,r,t,d})}
 // ---- input ----
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();K[k]=true;if(k==='shift'){if(!e.repeat)window.MOONBLADE_SHIFT_DOWN=performance.now();return}if(k===' ')e.preventDefault();if(e.repeat)return;if(k==='o'&&!over){showSettings();return}if(k==='alt'&&!over){e.preventDefault();setShiftLock(!shiftLock);return}if(k===';'&&!over){setShiftLock(!shiftLock);return}if(k==='l'&&!over){showMetaPanel();return}
@@ -2273,7 +2290,7 @@ let last=performance.now(),uiT=0,townCullT=0;
 function loop(now){
  requestAnimationFrame(loop);const dt=Math.min(.033,(now-last)/1000);last=now;const T=now/1000;FDT=dt;updateWorldNPCs(dt,T);if(INFINITY.portal){INFINITY.portal.rotation.z=T*.55;INFINITY.gate.rotation.z=-T*.35;INFINITY.decor.forEach((m,i)=>{m.material.opacity=.5+.25*Math.sin(T*2+i)})}if(INFINITY.muza&&INFINITY.muza.userData.head)INFINITY.muza.userData.head.rotation.y=Math.sin(T*.7)*.12;
  masters.forEach((m,i)=>{m.g.position.y=gh(m.x,m.z)+Math.sin(T*1.25+i*1.7)*.025;m.g.rotation.y=Math.sin(T*.42+i)*.075;if(m.halo)m.halo.rotation.z=T*.12;if(m.light)m.light.intensity=.48+.08*Math.sin(T*2+i)});
- for(const k of['at','cw','skCD','hurtT','inv','buf','sk','ult','rollCD'])S[k]-=dt;S.nrg=Math.min(S.nrgMax,S.nrg+dt*S.nrgRegen*(S.at>0||S.mv?.5:1));CDT.forEach(a=>a.forEach((v,i)=>{if(v>0)a[i]=v-dt}));if(S.mv){S.mv.t+=dt;if(S.mv.t>=S.mv.dur)S.mv=null}S.shake=Math.max(0,S.shake-dt);if(P.flipT>0)P.flipT=Math.max(0,P.flipT-dt);
+ for(const k of['at','cw','skCD','hurtT','inv','buf','sk','ult','dodgeCD'])S[k]-=dt;S.nrg=Math.min(S.nrgMax,S.nrg+dt*S.nrgRegen*(S.at>0||S.mv?.5:1));CDT.forEach(a=>a.forEach((v,i)=>{if(v>0)a[i]=v-dt}));if(S.mv){S.mv.t+=dt;if(S.mv.t>=S.mv.dur)S.mv=null}S.shake=Math.max(0,S.shake-dt);if(P.flipT>0)P.flipT=Math.max(0,P.flipT-dt);
  let lastE=null;
  if(!over&&S.stage>=0&&!S.talk){
   const h=hero();
@@ -2283,13 +2300,13 @@ function loop(now){
   let sp=h.spd*(1+.04*S.stats.spd)*(RACE_DATA[S.race]?.speed||1)*(S.at>0&&!h.ranged?.55:1);const sprinting=!!K.shift&&performance.now()-(window.MOONBLADE_SHIFT_DOWN||0)>.18*1000&&Math.hypot(ix,iy)>.1;if(sprinting)sp*=1.48;if(S.dash>0){S.dash-=dt;sp=24}
   const airborne=P.y>.05||P.vy>0||P.airWorldY!==null,airTarget=airborne?sp*.62:sp;
   let tx=(rx*ix+fx_*iy)*airTarget,tz=(rz*ix+fz*iy)*airTarget;
-  if(S.roll>0){S.roll-=dt;tx=S.rv[0]*17;tz=S.rv[1]*17}
+  if(S.dodge>0){S.dodge-=dt;tx=S.dodgeV[0]*25;tz=S.dodgeV[1]*25}
   const velSpeed=Math.hypot(P.vx,P.vz),targetSpeed=Math.hypot(tx,tz),turnDot=velSpeed>1.5&&targetSpeed>1.5?(P.vx*tx+P.vz*tz)/(velSpeed*targetSpeed):1,hardTurn=turnDot<.72;
-  const ax=tx-P.vx,az=tz-P.vz,delta=Math.hypot(ax,az),accel=S.roll>0?140:airborne?17:(Math.hypot(ix,iy)>.01?(hardTurn?190:54):96),maxDelta=accel*dt;
+  const ax=tx-P.vx,az=tz-P.vz,delta=Math.hypot(ax,az),accel=S.dodge>0?140:airborne?17:(Math.hypot(ix,iy)>.01?(hardTurn?190:54):96),maxDelta=accel*dt;
   if(delta>maxDelta&&delta>0){P.vx+=ax/delta*maxDelta;P.vz+=az/delta*maxDelta}else{P.vx=tx;P.vz=tz}
   const ox=P.x,oz=P.z;P.x+=P.vx*dt;P.z+=P.vz*dt;const dvOn=S.dv&&S.dv.t>0;
   if(dvOn){S.dv.t-=dt;P.x+=S.dv.x*dt;P.z+=S.dv.z*dt;for(const e of enemies)if(!e.dead&&!S.dv.h.has(e)&&Math.hypot(e.x-P.x,e.z-P.z)<2.2+e.s){S.dv.h.add(e);dmg(e,S.dv.a);if(S.dv.b)e.burn=S.dv.b}}
-  if(shiftLock&&S.roll<=0&&!dvOn){const ta=yaw+Math.PI;let df=ta-P.face;df=Math.atan2(Math.sin(df),Math.cos(df));P.face+=df*Math.min(1,dt*32)}else if(Math.hypot(tx,tz)>.6&&S.roll<=0&&!dvOn){const ta=Math.atan2(tx,tz);let df=ta-P.face;df=Math.atan2(Math.sin(df),Math.cos(df));P.face+=df*Math.min(1,dt*(Math.abs(df)>.5?34:22))}
+  if(shiftLock&&S.dodge<=0&&!dvOn){const ta=yaw+Math.PI;let df=ta-P.face;df=Math.atan2(Math.sin(df),Math.cos(df));P.face+=df*Math.min(1,dt*32)}else if(Math.hypot(tx,tz)>.6&&S.dodge<=0&&!dvOn){const ta=Math.atan2(tx,tz);let df=ta-P.face;df=Math.atan2(Math.sin(df),Math.cos(df));P.face+=df*Math.min(1,dt*(Math.abs(df)>.5?34:22))}
   if(jumpReq){const jumpScale=Math.max(.5,Math.min(2.5,window.MOONBLADE_JUMP_MULTIPLIER||1));if(P.y<=.02){P.airWorldY=gh(P.x,P.z)+P.y;P.vy=24.25*jumpScale;P.jumpCount=1}else if((P.jumpCount||0)<2){if(P.airWorldY==null)P.airWorldY=gh(P.x,P.z)+P.y;P.vy=23.56*jumpScale;P.jumpCount=2;P.flipDur=.72;P.flipT=P.flipDur;fx(P.x,P.z,'#b9eaff',1.1)}jumpReq=false}
   const prevJumpY=P.y,prevGroundY=gh(ox,oz),wasAirborne=P.airWorldY!==null||P.y>.02||P.vy>0,playerGroundY=gh(P.x,P.z);
   const previousWorldFeet=wasAirborne?(P.airWorldY==null?prevGroundY+P.y:P.airWorldY):prevGroundY+P.y;
@@ -2404,8 +2421,8 @@ function loop(now){
  m.position.set(P.x*renderWorldScale,GY+P.y,P.z*renderWorldScale);m.rotation.y=P.face+(m.userData.spin||0);
  m.userData.air=P.y>.05;m.userData.vy=P.vy;m.userData.sprinting=!!K.shift&&performance.now()-(window.MOONBLADE_SHIFT_DOWN||0)>.18*1000&&Math.hypot((K.d?1:0)-(K.a?1:0)+jx,(K.w?1:0)-(K.s?1:0)+jy)>.1;
  {const U_=m.userData,d=U_.dr;if(d){d.t+=dt;if(!d.sw&&d.t>(d.d>0?.28:.4)){d.sw=true;holdSword(m,d.d>0);if(d.d<0)sfx('clink')}if(d.t>=.55){U_.dr=null;U_.drawn=d.d>0;if(d.d>0&&S.pend){const f=S.pend;S.pend=null;f()}}}else if(U_.drawn&&!U_.hold&&performance.now()-S.lastC>4500&&!enemies.some(e=>!e.dead&&e.alert&&Math.hypot(e.x-P.x,e.z-P.z)<18))beginSheath(m)}
- const mv_=S.mv,dr_=m.userData.dr,mode=S.roll>0?'roll':P.flipT>0?'flip':dr_?(dr_.d>0?'draw':'sheath'):S.ult>0?'ult':mv_?mv_.p:S.sk>0?'skill':S.at>0?'atk':S.hurtT>0?'hurt':'run';
- pose(m,T,k,mode,mode==='roll'?1-S.roll/.3:mode==='flip'?1-P.flipT/(P.flipDur||.72):dr_?dr_.t/.55:mv_&&S.ult<=0?mv_.t/mv_.dur:mode==='atk'?1-S.at/S.aT:mode==='skill'?1-S.sk/.5:mode==='hurt'?1-S.hurtT/.35:0,S.c);
+ const mv_=S.mv,dr_=m.userData.dr,mode=S.dodge>0?'dodge':P.flipT>0?'flip':dr_?(dr_.d>0?'draw':'sheath'):S.ult>0?'ult':mv_?mv_.p:S.sk>0?'skill':S.at>0?'atk':S.hurtT>0?'hurt':'run';
+ pose(m,T,k,mode,mode==='dodge'?1-S.dodge/.24:mode==='flip'?1-P.flipT/(P.flipDur||.72):dr_?dr_.t/.55:mv_&&S.ult<=0?mv_.t/mv_.dur:mode==='atk'?1-S.at/S.aT:mode==='skill'?1-S.sk/.5:mode==='hurt'?1-S.hurtT/.35:0,S.c);
  applyFootIK(m,renderWorldScale);updateSwordTrail(m,m.userData.drawn&&ATKS.includes(mode),dt);
  m.visible=true;
  pose(elder,T,0,'run',0);elder.userData.arms[1].rotation.z=-.9-Math.sin(T*3)*.3;elder.rotation.y=Math.atan2(P.x,P.z+8);
@@ -3058,9 +3075,9 @@ box.addEventListener('click',e=>{const a=e.target.dataset.a;if(!a)return;e.targe
  if(a==='unlock')S.unl=7;
  if(S.stage<0||S.talk||over)return;
  if(a==='go'){const t=tgt();if(t){P.x=t.x;P.z=t.z+4;P.y=gh(P.x,P.z)}}
- if(a==='cave'){P.x=1020;P.z=930;P.y=gh(P.x,P.z)+.05;P.vx=P.vz=P.vy=0;P.face=0;yaw=Math.PI;S.dash=0;S.roll=0;S.inv=2;return}
+ if(a==='cave'){P.x=1020;P.z=930;P.y=gh(P.x,P.z)+.05;P.vx=P.vz=P.vy=0;P.face=0;yaw=Math.PI;S.dash=0;S.dodge=0;S.inv=2;return}
  if(a==='skip')adv()});
-setInterval(()=>{if(A.energy)S.nrg=S.nrgMax;if(A.cd){S.skCD=0;S.rollCD=0;CDT.forEach(c=>c.fill(0))}if(A.hp)party.forEach(p=>{p.max=A.hp;p.hp=Math.min(p.hp,A.hp)})},100);
+setInterval(()=>{if(A.energy)S.nrg=S.nrgMax;if(A.cd){S.skCD=0;S.dodgeCD=0;CDT.forEach(c=>c.fill(0))}if(A.hp)party.forEach(p=>{p.max=A.hp;p.hp=Math.min(p.hp,A.hp)})},100);
 })();
 </script>
 <script>
