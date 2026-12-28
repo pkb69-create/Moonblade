@@ -466,7 +466,7 @@ function regionalHouse(x,z,roof,scale=1){
  // Hanging entrance lantern.
  mesh(new THREE.BoxGeometry(.48*scale,.62*scale,.48*scale),'#d89a4b',0,2.65*scale,3.05*scale,g);
  if(scale>1){mesh(new THREE.BoxGeometry(4.6*scale,2.6*scale,4.4*scale),'#e8dfcf',0,5.9*scale,0,g);mesh(new THREE.BoxGeometry(6.2*scale,.35*scale,6.0*scale),tile,0,7.25*scale,0,g);const cap=mesh(new THREE.ConeGeometry(3.7*scale,1.25*scale,4),tile,0,8.0*scale,0,g);cap.rotation.y=Math.PI/4;}
- SOL.push({x,z,r:4.2*scale});
+ SOL.push({x,z,halfW:3.05*scale,halfD:2.95*scale,kind:'building'});
 }
 function regionalSettlement(name,x,z,roof,layout=0){
  const offsets=layout===0?[[0,0],[-11,2],[10,4],[-5,13],[7,-11]]:layout===1?[[0,0],[-12,-5],[11,-7],[-4,12],[12,12],[0,-15]]:[[0,0],[-10,0],[10,0],[-5,12],[6,-12]];
@@ -2544,7 +2544,7 @@ const box=(g,m,w,h,d,x,y,z)=>mesh(new T3.BoxGeometry(w,h,d),m,x,y,z,g);
    for(let k=0;k<3;k++)addBox(g,stone,2.7,.2,.62,0,.36+k*.12,d/2+.5+k*.48);
    // Roof-end ornaments.
    for(const sx of [-1,1])addBox(g,woodDark,.3,.55,.3,sx*(w/2+.38),roofY-.05,0);
-   SOL.push({x,z,r:Math.max(w,d)*.48});
+   SOL.push({x,z,halfW:w/2+.45,halfD:d/2+.45,kind:'building'});
    return g;
  };
  // Main street: a broad, gently winding stone lane, deliberately clear at spawn.
