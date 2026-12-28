@@ -466,7 +466,7 @@ function regionalHouse(x,z,roof,scale=1){
  // Hanging entrance lantern.
  mesh(new THREE.BoxGeometry(.48*scale,.62*scale,.48*scale),'#d89a4b',0,2.65*scale,3.05*scale,g);
  if(scale>1){mesh(new THREE.BoxGeometry(4.6*scale,2.6*scale,4.4*scale),'#e8dfcf',0,5.9*scale,0,g);mesh(new THREE.BoxGeometry(6.2*scale,.35*scale,6.0*scale),tile,0,7.25*scale,0,g);const cap=mesh(new THREE.ConeGeometry(3.7*scale,1.25*scale,4),tile,0,8.0*scale,0,g);cap.rotation.y=Math.PI/4;}
- SOL.push({x,z,halfW:3.05*scale,halfD:2.95*scale,kind:'building'});
+ SOL.push({x,z,halfW:3.05*scale,halfD:2.95*scale,baseY:y,topY:(scale>1?8.7:5.85)*scale,kind:'building'});
 }
 function regionalSettlement(name,x,z,roof,layout=0){
  const offsets=layout===0?[[0,0],[-11,2],[10,4],[-5,13],[7,-11]]:layout===1?[[0,0],[-12,-5],[11,-7],[-4,12],[12,12],[0,-15]]:[[0,0],[-10,0],[10,0],[-5,12],[6,-12]];
@@ -2061,15 +2061,25 @@ function loop(now){
   const ox=P.x,oz=P.z;P.x+=P.vx*dt;P.z+=P.vz*dt;const dvOn=S.dv&&S.dv.t>0;
   if(dvOn){S.dv.t-=dt;P.x+=S.dv.x*dt;P.z+=S.dv.z*dt;for(const e of enemies)if(!e.dead&&!S.dv.h.has(e)&&Math.hypot(e.x-P.x,e.z-P.z)<2.2+e.s){S.dv.h.add(e);dmg(e,S.dv.a);if(S.dv.b)e.burn=S.dv.b}}
   if(shiftLock&&S.roll<=0&&!dvOn){const ta=yaw+Math.PI;let df=ta-P.face;df=Math.atan2(Math.sin(df),Math.cos(df));P.face+=df*Math.min(1,dt*18)}else if(Math.hypot(tx,tz)>.6&&S.roll<=0&&!dvOn){const ta=Math.atan2(tx,tz);let df=ta-P.face;df=Math.atan2(Math.sin(df),Math.cos(df));P.face+=df*Math.min(1,dt*16)}
-  if(jumpReq){if(P.y<=.02){P.vy=11;P.jumpCount=1}else if((P.jumpCount||0)<2){P.vy=10.2;P.jumpCount=2;fx(P.x,P.z,'#b9eaff',1.15)}jumpReq=false}P.vy-=30*dt;P.y=Math.max(0,P.y+P.vy*dt);if(P.y===0&&P.vy<0){P.vy=0;P.jumpCount=0}
+  if(jumpReq){if(P.y<=.02){P.vy=16.5;P.jumpCount=1}else if((P.jumpCount||0)<2){P.vy=15.5;P.jumpCount=2;fx(P.x,P.z,'#b9eaff',1.45)}jumpReq=false}
+  const prevJumpY=P.y;
+  P.vy-=30*dt;P.y=Math.max(0,P.y+P.vy*dt);if(P.y===0&&P.vy<0){P.vy=0;P.jumpCount=0}
   for(const s of SOL){
    if(s.h&&area>0)continue;
    if(s.halfW!=null&&s.halfD!=null){
     const dx=P.x-s.x,dz=P.z-s.z,px=s.halfW+.4,pz=s.halfD+.4;
     if(Math.abs(dx)<px&&Math.abs(dz)<pz){
-     const pushX=px-Math.abs(dx),pushZ=pz-Math.abs(dz);
-     if(pushX<pushZ)P.x=s.x+Math.sign(dx||1)*px;
-     else P.z=s.z+Math.sign(dz||1)*pz;
+     // Land on the roof when descending through its top surface.
+     if(s.kind==='building'&&s.topY!=null&&P.vy<=0&&prevJumpY<=s.topY+.12&&prevJumpY>=s.topY-.45&&P.y<=s.topY){
+      P.y=s.topY;P.vy=0;P.jumpCount=0;
+     }else if(s.kind==='building'&&s.topY!=null&&P.y>=s.topY-.18){
+      // Above roof level: keep horizontal movement free so the player can stand and walk on it.
+     }else{
+      // Below the roofline, the footprint behaves as solid walls.
+      const pushX=px-Math.abs(dx),pushZ=pz-Math.abs(dz);
+      if(pushX<pushZ)P.x=s.x+Math.sign(dx||1)*px;
+      else P.z=s.z+Math.sign(dz||1)*pz;
+     }
     }
    }else{
     const dx=P.x-s.x,dz=P.z-s.z,d=Math.hypot(dx,dz);
@@ -2544,7 +2554,8 @@ const box=(g,m,w,h,d,x,y,z)=>mesh(new T3.BoxGeometry(w,h,d),m,x,y,z,g);
    for(let k=0;k<3;k++)addBox(g,stone,2.7,.2,.62,0,.36+k*.12,d/2+.5+k*.48);
    // Roof-end ornaments.
    for(const sx of [-1,1])addBox(g,woodDark,.3,.55,.3,sx*(w/2+.38),roofY-.05,0);
-   SOL.push({x,z,halfW:w/2+.45,halfD:d/2+.45,kind:'building'});
+   const roofTopY=.48+total+.82+(w*.62)*.17+.22;
+   SOL.push({x,z,halfW:w/2+.45,halfD:d/2+.45,baseY:gh(x,z),topY:roofTopY,kind:'building'});
    return g;
  };
  // Main street: a broad, gently winding stone lane, deliberately clear at spawn.
