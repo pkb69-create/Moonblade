@@ -2070,7 +2070,7 @@ function loop(now){
     const dx=P.x-s.x,dz=P.z-s.z,px=s.halfW+.4,pz=s.halfD+.4;
     if(Math.abs(dx)<px&&Math.abs(dz)<pz){
      // Land on the roof when descending through its top surface.
-     if(s.kind==='building'&&s.topY!=null&&P.vy<=0&&prevJumpY<=s.topY+.12&&prevJumpY>=s.topY-.45&&P.y<=s.topY){
+     if(s.kind==='building'&&s.topY!=null&&P.vy<=0&&prevJumpY>=s.topY-.12&&P.y<=s.topY){
       P.y=s.topY;P.vy=0;P.jumpCount=0;
      }else if(s.kind==='building'&&s.topY!=null&&P.y>=s.topY-.18){
       // Above roof level: keep horizontal movement free so the player can stand and walk on it.
