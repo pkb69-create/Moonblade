@@ -180,12 +180,12 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 (()=>{const q=id=>document.getElementById(id),el=q('ld');let n=0;
 for(let i=0;i<34;i++){const p=document.createElement(i<20?'i':'b');p.style.cssText=i<20?`left:${Math.random()*130}%;animation-duration:${7+Math.random()*9}s;animation-delay:-${Math.random()*14}s`:`left:${18+Math.random()*30}%;top:${55+Math.random()*30}%;animation-duration:${3+Math.random()*4}s;animation-delay:-${Math.random()*5}s`;q('ldfx').append(p)}
 window.mbLoad=(v,msg)=>{n=Math.max(n,v);q('ldf').style.transform=`scaleX(${n/100})`;q('ldp').textContent=n+'%';if(msg)q('ldm').textContent=msg};
-const stop=e=>{e.stopImmediatePropagation();e.preventDefault()};['keydown','keyup'].forEach(t=>addEventListener(t,stop,true));
+// Global keyboard interception removed; gameplay listeners receive input.
 const fail=()=>q('ldm').textContent='The realm could not load. Check your connection and refresh.';
 mbLoad(5);
 addEventListener('load',()=>{if(!window.THREE||!document.getElementById('mm'))return fail();mbLoad(80,'Preparing the realm...');
  const font=document.fonts?Promise.race([document.fonts.load("40px 'Reggae One'"),new Promise(r=>setTimeout(r,2500))]).catch(()=>{}):Promise.resolve();
- font.then(()=>{mbLoad(92,'Your destiny awaits...');requestAnimationFrame(()=>requestAnimationFrame(()=>{mbLoad(100);setTimeout(()=>{el.classList.add('out');setTimeout(()=>{el.remove();['keydown','keyup'].forEach(t=>removeEventListener(t,stop,true))},1100)},550)}))})});
+ font.then(()=>{mbLoad(92,'Your destiny awaits...');requestAnimationFrame(()=>requestAnimationFrame(()=>{mbLoad(100);setTimeout(()=>{el.classList.add('out');setTimeout(()=>{el.remove();void 0},1100)},550)}))})});
 })();
 </script>
 
