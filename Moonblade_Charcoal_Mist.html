@@ -449,7 +449,7 @@ BR.forEach(b=>{const g=new THREE.Group();g.position.set(b.x,0,b.z);g.rotation.y=
 
 const beam=mesh(new THREE.CylinderGeometry(.8,.8,40,12,1,true),new THREE.MeshBasicMaterial({color:'#ffd36b',transparent:true,opacity:.35,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}),0,20,0);beam.visible=false;
 const SOL=[],HS=[];
-function house(x,z,c){const a=mesh(new THREE.BoxGeometry(5,3.5,5),'#f7ecd8',x,1.75,z),b=mesh(new THREE.ConeGeometry(4.2,2.5,4),c,x,4.7,z);b.rotation.y=Math.PI/4;const s={x,z,r:3.6,h:1};SOL.push(s);HS.push(a,b,s)}
+function house(x,z,c){const a=mesh(new THREE.BoxGeometry(5,3.5,5),'#f7ecd8',x,1.75,z),b=mesh(new THREE.ConeGeometry(4.2,2.5,4),c,x,4.7,z);b.rotation.y=Math.PI/4;const s={x,z,halfW:2.5,halfD:2.5,roofHalfW:2.97,roofHalfD:2.97,baseY:0,roofBaseY:3.45,roofPeakY:5.95,roofRadius:5.94,roofShape:'pyramid',kind:'building'};SOL.push(s);HS.push(a,b,s)}
 house(-11,-14,'#a03030');house(11,-14,'#3a4a8a');house(-14,-3,'#8a5a30');house(0,-19,'#6a3a8a');
 
 // Regional settlements: small, readable clusters connected to the main roads.
@@ -3064,6 +3064,8 @@ setInterval(()=>{const c=$('cc');b.style.display=$('ov').style.display==='none'&
   for(let lv=0;lv<levels;lv++){const y=.42+lv*h;for(const sx of[-1,1])for(const sz of[-1,1])box(g,wood,.24,h+.12,.24,sx*(w/2-.13),y+h/2,sz*(d/2-.13));box(g,wood,w+.25,.19,.2,0,y+.16,d/2+.02);box(g,wood,w+.25,.19,.2,0,y+h-.15,d/2+.02);
    if(lv===0){box(g,dark,2.25,2.35,.16,0,y+1.18,d/2+.12);for(let j=-3;j<=3;j++)box(g,wood,.055,2.05,.05,j*.31,y+1.2,d/2+.23);for(const sx of[-1,1]){box(g,wood,1.25,1.25,.15,sx*2.55,y+2.0,d/2+.12);box(g,paper,1.02,1.03,.06,sx*2.55,y+2.0,d/2+.22)}}else{for(const sx of[-1,1]){box(g,wood,1.55,1.25,.14,sx*2,y+1.8,d/2+.12);box(g,paper,1.25,1.02,.06,sx*2,y+1.8,d/2+.22)}}}
   const ry=.45+levels*h+.72,half=w*.64,roofCY=ry+half*.02;box(g,roof,half*1.5,.42,d+1.8,-half*.34,roofCY,0,.25);box(g,roof,half*1.5,.42,d+1.8,half*.34,roofCY,0,-.25);box(g,wood,w+1.35,.2,d+1.35,0,ry-.3,0);box(g,roof,.28,.32,d+1.55,0,roofCY+half*.75*Math.sin(.25),0);
+  // Visible Japanese joinery: ridge cap, deep eave fascia and exposed roof rafters.
+  for(const side of[-1,1]){box(g,dark,w+1.5,.18,.2,0,roofBaseY-.05,side*(d/2+.82));for(let q=-2;q<=2;q++)box(g,wood,.14,.18,d+1.45,side*half*.62,roofCY-Math.abs(half*.62)*Math.tan(.25)-.12,q*.0,0,0,-side*.25)}
   if(shop){box(g,red,w*.84,.18,.35,0,2.8,d/2+.5);for(let i=-2;i<=2;i++)box(g,paper,.09,.8,.12,i*.72,2.38,d/2+.72);box(g,labelMat(['茶屋','道具屋','衣料','薬屋'][index%4]),3.5,1.05,.12,0,4.05,d/2+.5);box(g,wood,w*.9,.2,1.1,0,1.05,d/2+.62);for(let i=0;i<4;i++)box(g,wood,.55,.48,.55,-3.1+i*2.05,.68,d/2+1.3)}
   else{box(g,wood,1.8,2.2,.14,0,1.45,d/2+.16);for(let i=-1;i<=1;i++)box(g,paper,.42,1.65,.055,i*.52,1.45,d/2+.25)}
   box(g,wood,.7,.8,.7,-w*.42,2.35,d/2+.6);box(g,lantern,.48,.62,.48,-w*.42,2.35,d/2+.6);box(g,wood,.78,.12,.78,-w*.42,2.72,d/2+.6);
