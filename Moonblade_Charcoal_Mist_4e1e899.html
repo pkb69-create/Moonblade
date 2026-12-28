@@ -1166,7 +1166,7 @@ function pose(g,T,k,st,t,c){
  const U=g.userData,L=U.legs,A=U.arms,R=A[1],Lf=A[0],T0=U.torso;
  if(!U.J){initJ(U);U.kS=Math.min(1.4,k);U.snap=true}
  // smoothed locomotion speed: gentle ramp up, softer ramp down, plus a braking impulse when stopping
- const kRaw=Math.min(1.4,k);U.kS+=(kRaw-U.kS)*Math.min(1,FDT*(kRaw>U.kS?10:9));k=U.kS;
+ const kRaw=Math.min(3.6,k);U.kS+=(kRaw-U.kS)*Math.min(1,FDT*(kRaw>U.kS?10:9));k=U.kS;
  // A short planted crouch fires only when movement starts, then blends cleanly into the stride.
  const movingNow=kRaw>.48;
  if(movingNow&&(U.prevMove||0)<.2)U.runAnt=.22;
@@ -1178,7 +1178,7 @@ function pose(g,T,k,st,t,c){
  motion(U,g);
  const ry=g.rotation.y-(U.spin||0),dr=U.ry==null?0:wrap(ry-U.ry);U.ry=ry;U.tr=(U.tr||0)+(cl(dr/Math.max(FDT,.004),-8,8)-(U.tr||0))*Math.min(1,FDT*10);const tr=U.tr;
  const air=U.air?1:0;U.ab=(U.ab||0)+(air-(U.ab||0))*Math.min(1,FDT*16);if(U.wasAir&&!air)U.land=.38;U.wasAir=air;U.land=Math.max(0,(U.land||0)-FDT);
- U.gp+=FDT*(4.2+run*6.3+sr*.8)*Math.min(1,k*3);
+ const strideRate=cl(4.2+Math.max(0,kRaw-.42)*6.2,4.2,22);U.gp+=FDT*strideRate*Math.min(1,k*3);
  const ph=U.gp,s=Math.sin(ph),cs=Math.cos(ph),amp=(.5+.55*run+.15*sr)*spd,th0=s*amp-.12*run*spd,th1=-s*amp-.12*run*spd;
  const kn=q=>(.1+Math.max(0,-Math.cos(q))*(.85+.95*run+.3*sr))*spd+.04;
  L[0].rotation.set(th0,0,0);L[1].rotation.set(th1,0,0);L[0].s.rotation.set(kn(ph),0,0);L[1].s.rotation.set(kn(ph+Math.PI),0,0);
@@ -1240,6 +1240,24 @@ function pose(g,T,k,st,t,c){
  case 'hurt':g.rotation.x=-.35*Math.sin(t*3.14);U.head.rotation.x=-.4*S2;T0.rotation.x=-.3*S2;break;
  case 'dead':g.rotation.x=-Math.min(1,t*2)*1.5;break;
  }
+ // Sword anticipation: load the hips and draw the blade arm back before the hit phase.
+ if(st==='atk'){
+  const pre=1-cl(t/.2,0,1);
+  if(pre>0){R.rotation.x-=.42*pre;R.rotation.z+=.2*(U.swingSide||1)*pre;T0.rotation.y+=.2*(U.swingSide||1)*pre;T0.rotation.x-=.1*pre;L[0].rotation.x-=.12*pre;L[1].rotation.x+=.08*pre}
+  const strike=cl((t-.4)/.6,0,1);if(strike>0)U.swingFollow=Math.max(U.swingFollow||0,strike*.85);
+ }
+ // Follow-through keeps the sword arm, shoulders and hips moving briefly after the cut.
+ const swingTail=U.swingFollow||0;
+ if(swingTail>.001){R.rotation.x-=.32*swingTail;R.rotation.z+=.16*(U.swingSide||1)*swingTail;T0.rotation.y+=.13*(U.swingSide||1)*swingTail;Lf.rotation.z-=.06*(U.swingSide||1)*swingTail;U.swingFollow=Math.max(0,swingTail-FDT*4.4)}
+ // Mocap-inspired secondary motion: damped spring offsets from captured velocity, acceleration and turn rate.
+ const lag=U.motionLag||(U.motionLag={body:0,bodyV:0,arm:0,armV:0,head:0,headV:0});
+ const bodyTarget=cl(-(U.af||0)*.0012-cl((U.vr||0)*.005,-.08,.08),-.14,.14);
+ const armTarget=cl(-(U.af||0)*.0022,-.18,.18),headTarget=cl(-(U.tr||0)*.012,-.12,.12);
+ lag.bodyV+=((bodyTarget-lag.body)*72-lag.bodyV*15)*FDT;lag.body+=lag.bodyV*FDT;
+ lag.armV+=((armTarget-lag.arm)*64-lag.armV*14)*FDT;lag.arm+=lag.armV*FDT;
+ lag.headV+=((headTarget-lag.head)*58-lag.headV*13)*FDT;lag.head+=lag.headV*FDT;
+ const lagWeight=st==='atk'?.38:st==='roll'?.2:1;
+ T0.rotation.z+=lag.body*lagWeight;A[0].rotation.x+=lag.arm*lagWeight;A[1].rotation.x-=lag.arm*.65*lagWeight;U.head.rotation.y+=lag.head*lagWeight;
  face(U,T,st,k);
  // joint smoothing (snaps once after a hero switch so a freshly shown hero never blends from a stale pose)
  const al=U.snap?1:Math.min(1,FDT*((K||st==='draw'||st==='sheath'||st==='roll')?30:16));U.snap=false;
@@ -1249,6 +1267,24 @@ function pose(g,T,k,st,t,c){
   clip=U.cl=(U.cl||0)+((ATKS.includes(st)?1:st==='roll'?2:0)-(U.cl||0))*Math.min(1,FDT*12),pit=T0.rotation.x,sd=U.seed;
   if(U.cB)clothUpd(U,T,U.cB,0,F,lat,clip,pit,sd);if(U.cL)clothUpd(U,T,U.cL,-1,F*.6,lat,clip,pit*.5,sd+1);if(U.cR)clothUpd(U,T,U.cR,1,F*.6,lat,clip,pit*.5,sd+2);if(U.cC)clothUpd(U,T,U.cC,0,F,lat,clip,pit,sd)}
  g.position.y+=U.bob||0;
+}
+function applyFootIK(g,worldScale){
+ const U=g.userData;if(!U.legs||U.legs.length<2||P.y>.08||S.roll>0||S.mv)return;
+ g.updateMatrixWorld(true);
+ for(let i=0;i<2;i++){
+  const leg=U.legs[i],phase=(U.gp||0)+(i?Math.PI:0),stance=cl((Math.cos(phase)+.18)*1.35,0,1);
+  if(stance<.12)continue;
+  const targetWorld=g.localToWorld(new THREE.Vector3(leg.position.x,0,Math.sin(phase)*.18));
+  const wx=targetWorld.x/worldScale,wz=targetWorld.z/worldScale,floor=gh(wx,wz)+.09;
+  targetWorld.y=floor;const target=g.worldToLocal(targetWorld);
+  const down=cl(leg.position.y-target.y,.22,1.035),dz=target.z-leg.position.z,L1=.54,L2=.51,dist=cl(Math.hypot(down,dz),.22,L1+L2-.015);
+  const base=Math.atan2(dz,down),cosA=cl((L1*L1+dist*dist-L2*L2)/(2*L1*dist),-1,1),a=Math.acos(cosA);
+  const hipAngle=base+a,kneeAngle=Math.atan2(dz-L1*Math.sin(hipAngle),down-L1*Math.cos(hipAngle));
+  leg.rotation.x=lp(leg.rotation.x,-hipAngle,stance*.76);
+  leg.s.rotation.x=lp(leg.s.rotation.x,-(kneeAngle-hipAngle),stance*.76);
+  const front=gh(wx+Math.sin(P.face)*.22,wz+Math.cos(P.face)*.22),back=gh(wx-Math.sin(P.face)*.22,wz-Math.cos(P.face)*.22);
+  leg.fo.rotation.x=lp(leg.fo.rotation.x,-Math.atan2(front-back,.44),stance*.58);
+ }
 }
 function pose3(g,T,k,st,t,c){
 
@@ -1990,6 +2026,23 @@ function boss(k){const cv2=CV[{2:0,5:1,8:2}[S.stage]]||CV[0],e=demon(k,cv2.x,cv2
 function end(t,s){over=true;$('ov').style.display='flex';$('ov').innerHTML='<h1>'+t+'</h1><p>'+s+'</p><div class="cd" onclick="location.reload()" style="width:140px">Play again</div>'}
 // ---- combat ----
 const ADD=c=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.9,depthWrite:false,blending:THREE.AdditiveBlending}),tmpC=new THREE.Color(),hsl={h:0,s:0,l:0},GS=new THREE.SphereGeometry(1,6,5),GC=new THREE.ConeGeometry(1,1,5);let parts=[];
+const moonbladeSpeedTrails=[];let moonbladeSpeedTrailClock=0;
+function updateSpeedTrails(dt,speed){
+ const ws=window.MOONBLADE_WORLD_SCALE||1;moonbladeSpeedTrailClock-=dt;
+ if(speed>10&&P.y<2&&moonbladeSpeedTrailClock<=0){
+  moonbladeSpeedTrailClock=.085;const backX=-P.vx/(speed||1),backZ=-P.vz/(speed||1),cx=P.x*ws,cz=P.z*ws;
+  for(let i=0;i<2;i++){
+   const side=i?1:-1,offset=side*.19,baseY=GY+(.86+i*.42),len=Math.min(3.6,1.1+speed*.1)*ws;
+   const a=new THREE.Vector3(cx+backX*.16*ws-backZ*offset,baseY,cz+backZ*.16*ws+backX*offset);
+   const b=new THREE.Vector3(a.x+backX*len,baseY+(i?.1:-.06),a.z+backZ*len);
+   const geo=new THREE.BufferGeometry().setFromPoints([a,b]),mat=new THREE.LineBasicMaterial({color:i?'#d9efff':'#ffffff',transparent:true,opacity:.105,depthWrite:false,blending:THREE.AdditiveBlending});
+   const line=new THREE.Line(geo,mat);line.frustumCulled=false;scene.add(line);
+   moonbladeSpeedTrails.push({line,life:.22,max:.22,vx:backX*speed*ws*.12,vz:backZ*speed*ws*.12});
+  }
+ }
+ for(let i=moonbladeSpeedTrails.length-1;i>=0;i--){const q=moonbladeSpeedTrails[i];q.life-=dt;q.line.position.x+=q.vx*dt;q.line.position.z+=q.vz*dt;q.line.material.opacity=.105*Math.max(0,q.life/q.max);if(q.life<=0){scene.remove(q.line);q.line.geometry.dispose();q.line.material.dispose();moonbladeSpeedTrails.splice(i,1)}}
+ if(moonbladeSpeedTrails.length>30){const q=moonbladeSpeedTrails.shift();scene.remove(q.line);q.line.geometry.dispose();q.line.material.dispose()}
+}
 function part(g,c,x,y,z,vx,vy,vz,life,sc,gr){const m=new THREE.Mesh(g,ADD(c)),ws=window.MOONBLADE_WORLD_SCALE||1;m.position.set(x*ws,y+gh(x,z),z*ws);m.scale.setScalar(sc);scene.add(m);parts.push({m,vx,vy,vz,life,max:life,gr:gr||0,sc})}
 function elOf(c){tmpC.set(c).getHSL(hsl);if(hsl.s<.25)return hero().el;const h=hsl.h;return h<.12||h>.93?'Fire':h<.2?'Light':h<.45?'Wind':'Ice'}
 function fx(x,z,c,r){const ws=window.MOONBLADE_WORLD_SCALE||1,ox=x,oz=z;x*=ws;z*=ws;
@@ -2027,11 +2080,29 @@ function projMesh(el,col,big,an,x,z){
  g.rotation.y=an;const ws=window.MOONBLADE_WORLD_SCALE||1;g.position.set(x*ws,gh(x,z)+1.5,z*ws);scene.add(g);return g;
 }
 function drop(e){if(Math.random()<(e.boss?1:.25)){for(let i=0;i<(e.boss?3:1);i++){const m=mesh(new THREE.OctahedronGeometry(.3),new THREE.MeshLambertMaterial({color:'#ff4466',emissive:'#aa0022'}),e.x+i,gh(e.x+i,e.z)+.8,e.z);hearts.push(m)}}}
-function dmg(e,d){
- if(e.dead)return;S.en=Math.min(100,S.en+2);if(performance.now()-(S.lh||0)>70){S.lh=performance.now();sfx('hit')}e.hp-=d;e.fl=.15;const dx=e.x-P.x,dz=e.z-P.z,l=Math.hypot(dx,dz)||1,kb=e.boss?0:3;e.kx=dx/l*kb;e.kz=dz/l*kb;
+function dmg(e,d,impact){
+ if(e.dead)return;S.en=Math.min(100,S.en+2);if(performance.now()-(S.lh||0)>70){S.lh=performance.now();sfx('hit')}e.hp-=d;e.fl=.15;const dx=e.x-P.x,dz=e.z-P.z,l=Math.hypot(dx,dz)||1,kb=e.boss?0:3;
+ if(impact){const force=(impact.force||0)*(e.boss?.28:1);e.kx=(impact.dirX==null?dx/l:impact.dirX)*force+dx/l*(e.boss?0:1.2);e.kz=(impact.dirZ==null?dz/l:impact.dirZ)*force+dz/l*(e.boss?0:1.2)}else{e.kx=dx/l*kb;e.kz=dz/l*kb}
  if(e.hp<=0){e.dead=true;e.dy=0;gain(e.boss?120:e.k==='oni'?18:8);drop(e);
   if(e.boss){$('boss').style.display='none';enemies.forEach(o=>{if(!o.boss)o.hp=0,o.dead=true,o.dy=0});if(S.demonPath&&S.stage===22)setTimeout(demonCastleClear,1400);else setTimeout(()=>pickStat(adv),1500)}
   else if([1,4,7,11].includes(S.stage)){S.kills++;if(S.kills>=(S.stage===1?8:S.stage===11?10:6))adv()}else if(S.demonPath&&S.stage===21){S.kills++;if(S.kills>=3)setTimeout(demonCastleBoss,900)}}
+}
+function swordContact(x,z,col,power){
+ const n=power>1.2?16:11,ws=window.MOONBLADE_WORLD_SCALE||1;
+ for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=(2+Math.random()*5)*(power||1),up=1.4+Math.random()*4.6;
+  part(GC,i%3===0?'#fff8d6':i%3===1?'#bfeaff':(col||'#dff2ff'),x,.82,z,Math.cos(a)*v*ws,up,Math.sin(a)*v*ws,.2+Math.random()*.16,.045+Math.random()*.035,0)}
+}
+function updateSwordTrail(m,active,dt){
+ const U=m.userData;if(!U.sw)return;
+ if(!U.bladeTrail){const max=14,geo=new THREE.BufferGeometry(),pos=new Float32Array(max*3);geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setDrawRange(0,0);const mat=new THREE.LineBasicMaterial({color:'#dff2ff',transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});const line=new THREE.Line(geo,mat);line.frustumCulled=false;scene.add(line);U.bladeTrail={line,points:[],max,fade:0,particleClock:0}}
+ const trail=U.bladeTrail;trail.particleClock-=dt;
+ if(active&&U.drawn){m.updateMatrixWorld(true);const tip=U.sw.localToWorld(new THREE.Vector3(0,1.34,0));const last=trail.points[trail.points.length-1];
+  if(!last||last.distanceToSquared(tip)>.0018){trail.points.push(tip.clone());if(trail.points.length>trail.max)trail.points.shift()}
+  trail.fade=1;
+  if(trail.particleClock<=0){trail.particleClock=.055;const ws=window.MOONBLADE_WORLD_SCALE||1;part(GS,'#eaf7ff',tip.x/ws,Math.max(0,tip.y-gh(tip.x/ws,tip.z/ws)),tip.z/ws,(Math.random()-.5)*.8*ws,Math.random()*1.5,(Math.random()-.5)*.8*ws,.13,.025,0)}
+ }else trail.fade=Math.max(0,trail.fade-dt*4.8);
+ const attr=trail.line.geometry.attributes.position;for(let i=0;i<trail.points.length;i++)attr.setXYZ(i,trail.points[i].x,trail.points[i].y,trail.points[i].z);attr.needsUpdate=true;trail.line.geometry.setDrawRange(0,trail.points.length);trail.line.material.opacity=.48*trail.fade;
+ if(trail.fade<=0&&trail.points.length){trail.points.length=0;trail.line.geometry.setDrawRange(0,0)}
 }
 function gain(x){S.xp+=x;while(S.xp>=S.lvl*30){S.xp-=S.lvl*30;S.lvl++;party.forEach(p=>{if(p.hp>0)p.hp=Math.min(p.max,p.hp+35)});fx(P.x,P.z,'#fff7a0',3);banner('Level '+S.lvl)}}
 function awakenDemon(){
@@ -2050,8 +2121,9 @@ function attack(){
  if(S.talk||over||party[S.cur].hp<=0||S.at>.1||S.roll>0||S.mv)return;const hand=S.demonPath||S.fightStyle==='martial';if(!hand&&needSword(attack))return;if(S.nrg<3)return;S.nrg-=3;
  const h=hero();S.c=S.cw>0?(S.c+1)%3:0;S.cw=.9;const c=S.c;S.lastC=performance.now();const fx_=Math.sin(P.face),fz=Math.cos(P.face);
  if(hand){const dur=c===2?.58:.42;S.mv={p:c===2?'martialKick':c===1?'martialCross':'martialJab',t:0,dur};sfx('hit');const a=h.atk*pm()*(c===2?2.05:c===1?1.35:1.05)*(S.demonPath?1.18:1);fx(P.x+fx_*1.35,P.z+fz*1.35,S.demonPath?'#d94b65':'#e6c18a',c===2?3.1:2);for(const e of enemies){if(e.dead)continue;const dx=e.x-P.x,dz=e.z-P.z,d=Math.hypot(dx,dz);if(d<(c===2?4.1:3.1)+e.s&&(dx*fx_+dz*fz)/(d||1)>.05){dmg(e,a);if(c===2){e.kx+=fx_*5;e.kz+=fz*5}}}if(c===2){P.vx+=fx_*4;P.vz+=fz*4}return;}
+ const swingRig=models[S.cur].userData;swingRig.swingSide=c===1?-1:1;swingRig.swingFollow=0;
  sfx(h.ranged?{Fire:'fire',Ice:'ice',Wind:'wind',Light:'light'}[h.el]:'slash');S.at=S.aT=c===2?.55:.34;const a=h.atk*pm()*(c===2?1.8:1);
- if(h.ranged){const m=projMesh(h.el,h.col,0,P.face,P.x+fx_,P.z+fz);shots.push({el:h.el,m,vx:fx_*18,vz:fz*18,t:1.2,d:a})}else{fx(P.x+fx_*1.5,P.z+fz*1.5,h.col,c===2?2.2:1.3);for(const e of enemies){if(e.dead)continue;const dx=e.x-P.x,dz=e.z-P.z,d=Math.hypot(dx,dz);if(d<(c===2?3.4:2.6)+e.s&&(dx*fx_+dz*fz)/(d||1)>.1)dmg(e,a)}if(c===2){P.vx+=fx_*9;P.vz+=fz*9}}
+ if(h.ranged){const m=projMesh(h.el,h.col,0,P.face,P.x+fx_,P.z+fz);shots.push({el:h.el,m,vx:fx_*18,vz:fz*18,t:1.2,d:a})}else{fx(P.x+fx_*1.5,P.z+fz*1.5,h.col,c===2?2.2:1.3);for(const e of enemies){if(e.dead)continue;const dx=e.x-P.x,dz=e.z-P.z,d=Math.hypot(dx,dz);if(d<(c===2?3.4:2.6)+e.s&&(dx*fx_+dz*fz)/(d||1)>.1){dmg(e,a,{dirX:fx_,dirZ:fz,force:c===2?9:6});swordContact(e.x,e.z,h.col,c===2?1.45:1)}}if(c===2){P.vx+=fx_*9;P.vz+=fz*9}}
 }
 function skill(){
  if(S.demonPath||S.fightStyle==='martial'){if(S.skCD>0||S.talk||over||party[0].hp<=0)return;if(S.nrg<24){banner('Not enough energy for martial arts.');return}S.nrg-=24;S.skCD=5.5;S.mv={p:'martialHeavy',t:0,dur:.72};S.shake=.18;sfx('boom');const fx_=Math.sin(P.face),fz=Math.cos(P.face),h=hero(),a=h.atk*pm()*(S.demonPath?4.4:3.1);fx(P.x+fx_*2,P.z+fz*2,S.demonPath?'#d94b65':'#e6c18a',6);for(const e of enemies){if(e.dead)continue;const dx=e.x-P.x,dz=e.z-P.z,d=Math.hypot(dx,dz);if(d<7+e.s&&(dx*fx_+dz*fz)/(d||1)>.0){dmg(e,a);e.kx+=fx_*9;e.kz+=fz*9}}return}
@@ -2238,7 +2310,7 @@ function loop(now){
  }
  enemies=enemies.filter(e=>!e.gone);
  for(const f of fxs){f.t+=dt*3;f.m.scale.setScalar(.5+f.t*f.r);f.m.material.opacity=.5*(1-f.t);if(f.t>=1)scene.remove(f.m)}fxs=fxs.filter(f=>f.t<1);
- const GY=gh(P.x,P.z),m=models[S.cur],sv=Math.hypot(P.vx,P.vz),k=sv/6;
+ const GY=gh(P.x,P.z),m=models[S.cur],sv=Math.hypot(P.vx,P.vz),k=sv/6;updateSpeedTrails(dt,sv);
  // Keep the rendered player in the same scaled world space as the expanded terrain.
  // The world reconstruction scales the static world by WORLD_SCALE during rendering;
  // the player rig is a direct scene child, so its X/Z must use that same scale.
@@ -2248,6 +2320,7 @@ function loop(now){
  {const U_=m.userData,d=U_.dr;if(d){d.t+=dt;if(!d.sw&&d.t>(d.d>0?.28:.4)){d.sw=true;holdSword(m,d.d>0);if(d.d<0)sfx('clink')}if(d.t>=.55){U_.dr=null;U_.drawn=d.d>0;if(d.d>0&&S.pend){const f=S.pend;S.pend=null;f()}}}else if(U_.drawn&&!U_.hold&&performance.now()-S.lastC>4500&&!enemies.some(e=>!e.dead&&e.alert&&Math.hypot(e.x-P.x,e.z-P.z)<18))beginSheath(m)}
  const mv_=S.mv,dr_=m.userData.dr,mode=S.roll>0?'roll':dr_?(dr_.d>0?'draw':'sheath'):S.ult>0?'ult':mv_?mv_.p:S.sk>0?'skill':S.at>0?'atk':S.hurtT>0?'hurt':'run';
  pose(m,T,k,mode,mode==='roll'?1-S.roll/.3:dr_?dr_.t/.55:mv_&&S.ult<=0?mv_.t/mv_.dur:mode==='atk'?1-S.at/S.aT:mode==='skill'?1-S.sk/.5:mode==='hurt'?1-S.hurtT/.35:0,S.c);
+ applyFootIK(m,renderWorldScale);updateSwordTrail(m,mode==='atk'&&m.userData.drawn,dt);
  m.visible=true;
  pose(elder,T,0,'run',0);elder.userData.arms[1].rotation.z=-.9-Math.sin(T*3)*.3;elder.rotation.y=Math.atan2(P.x,P.z+8);
  pip.position.set(P.x+Math.sin(T*2)*1.2,GY+2.8+Math.sin(T*3)*.2,P.z+Math.cos(T*2)*1.2);
@@ -2654,6 +2727,33 @@ const box=(g,m,w,h,d,x,y,z)=>mesh(new T3.BoxGeometry(w,h,d),m,x,y,z,g);
    SOL.push({x,z,halfW:w/2+.45,halfD:d/2+.45,baseY:gh(x,z),topY:roofTopY,kind:'building'});
    return g;
  };
+ // Long nagaya rowhouses: connected machiya apartments with shared timber framing and continuous tiled roofs.
+ const makeNagaya=(side,zCenter,units=4,unitDepth=9.2,w=7.4,levels=2)=>{
+  const x=side*36,baseY=gh(x,zCenter),totalDepth=units*unitDepth,h=3.05,totalH=levels*h,g=new T3.Group();
+  g.position.set(x,baseY,zCenter);townRoot.add(g);
+  addBox(g,stone,w+.8,.42,totalDepth+.8,0,.22,0);
+  for(let lv=0;lv<levels;lv++)addBox(g,lv===0?plasterWarm:plaster,w,h,totalDepth,0,.45+lv*h+h/2,0);
+  for(let lv=0;lv<=levels;lv++){const y=.48+lv*h;addBox(g,woodDark,.2,.2,totalDepth+.12,-side*(w/2+.02),y,0);addBox(g,woodMid,.2,.12,totalDepth+.12,side*(w/2+.02),y,0)}
+  for(let i=0;i<=units;i++){const zz=-totalDepth/2+i*unitDepth;for(const sx of [-1,1])addBox(g,woodDark,.24,totalH+.12,.24,sx*(w/2-.14),totalH/2+.45,zz);if(i>0&&i<units)addBox(g,woodMid,w-.18,.16,.18,0,.55,zz)}
+  const faceX=-side*(w/2+.14);
+  for(let i=0;i<units;i++){
+   const zz=-totalDepth/2+(i+.5)*unitDepth;
+   addBox(g,woodDark,.16,2.42,unitDepth*.47,faceX,1.72,zz);addBox(g,woodLight,.07,2.12,unitDepth*.39,faceX-side*.07,1.72,zz);
+   for(let k=1;k<5;k++)addBox(g,woodMid,.045,2.08,.045,faceX-side*.12,1.72,zz-unitDepth*.19+k*unitDepth*.095);
+   addBox(g,woodDark,.17,2.35,unitDepth*.43,faceX,h+1.65,zz);addBox(g,paper,.07,1.28,unitDepth*.32,faceX-side*.08,h+1.72,zz);
+   for(let k=1;k<4;k++)addBox(g,woodMid,.045,1.22,.045,faceX-side*.13,h+1.72,zz-unitDepth*.16+k*unitDepth*.08);
+   const balconyX=faceX-side*.62;addBox(g,woodDark,.92,.14,unitDepth*.72,balconyX,h+.55,zz);addBox(g,woodMid,.14,.15,unitDepth*.72,balconyX-side*.42,h+1.08,zz);
+   for(let k=0;k<5;k++)addBox(g,woodDark,.09,.52,.09,balconyX-side*.42,h+.82,zz-unitDepth*.31+k*unitDepth*.155);
+   addBox(g,warmGlow,.48,.78,.38,faceX-side*.28,2.35,zz+unitDepth*.34);addBox(g,woodDark,.76,.12,.58,faceX-side*.28,2.78,zz+unitDepth*.34);
+   for(let step=0;step<2;step++)addBox(g,stone,1.05,.16,.95,faceX-side*(.5+step*.48),.18+step*.08,zz);
+  }
+  const roofY=.48+totalH+.72,roofLen=totalDepth+1.8;
+  addBox(g,roofTile,w*.78,.42,roofLen,-w*.22,roofY+w*.11,0,.48);addBox(g,roofTile,w*.78,.42,roofLen,w*.22,roofY+w*.11,0,-.48);
+  addBox(g,roofEdge,w+1.25,.28,roofLen+.35,0,roofY-.28,0);addBox(g,woodDark,.22,.36,roofLen+.55,0,roofY+w*.28,0);
+  for(const end of [-1,1]){addBox(g,woodDark,w+.25,.22,.2,0,totalH+.35,end*(totalDepth/2+.35));addBox(g,roofEdge,.28,.48,.28,-side*(w/2+.35),roofY,end*(totalDepth/2+.3))}
+  SOL.push({x,z:zCenter,halfW:w/2+.48,halfD:totalDepth/2+.52,roofHalfW:w/2+.86,roofHalfD:totalDepth/2+.85,baseY,roofBaseY:totalH+.5,roofPeakY:totalH+w*.28,roofRadius:w,roofShape:'gable',kind:'building'});
+  return g;
+ };
  // Main street: a broad, gently winding stone lane, deliberately clear at spawn.
  const roadMat=M('#77746f'),roadEdge=M('#a79d8b'),joint=M('#5d5a56');
  for(let zi=-42;zi<=48;zi+=2.2){
@@ -2675,10 +2775,10 @@ const box=(g,m,w,h,d,x,y,z)=>mesh(new T3.BoxGeometry(w,h,d),m,x,y,z,g);
    [-25,-13,8.4,8.5,2,1],[25,-12,7.4,8.1,1,0],
    [-24,7,7.8,8.7,2,0],[24,9,8.5,8.6,2,1],
    [-25,28,8.2,8.8,2,1],[25,29,7.7,8.4,1,0],
-   [-36,-23,7.1,7.8,1,0],[36,-20,7.3,8.1,1,1],
-   [-36,17,7.6,8.2,1,1],[36,20,7.2,8.0,1,0]
+   
  ];
  outerHomes.forEach(([x,z,w,d,levels,variant])=>makeHouse(x,z,w,d,levels,variant));
+ makeNagaya(-1,-2.0,4,9.2,7.4,2);makeNagaya(1,0.5,4,9.2,7.4,2);
 
  // Short stone alleys connect the inner homes to the new outer residential row.
  for(const side of [-1,1]){
