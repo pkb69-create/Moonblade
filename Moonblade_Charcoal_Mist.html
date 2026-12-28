@@ -2191,7 +2191,7 @@ function loop(now){
  // the player rig is a direct scene child, so its X/Z must use that same scale.
  const renderWorldScale=window.MOONBLADE_WORLD_SCALE||1;
  m.position.set(P.x*renderWorldScale,GY+P.y,P.z*renderWorldScale);m.rotation.y=P.face+(m.userData.spin||0);
- m.userData.air=P.y>.05;m.userData.vy=P.vy;m.userData.sprinting=!!K.shift&&performance.now()-(window.MOONBLADE_SHIFT_DOWN||0)>.18*1000&&Math.hypot(ix,iy)>.1;
+ m.userData.air=P.y>.05;m.userData.vy=P.vy;m.userData.sprinting=!!K.shift&&performance.now()-(window.MOONBLADE_SHIFT_DOWN||0)>.18*1000&&Math.hypot((K.d?1:0)-(K.a?1:0)+jx,(K.w?1:0)-(K.s?1:0)+jy)>.1;
  {const U_=m.userData,d=U_.dr;if(d){d.t+=dt;if(!d.sw&&d.t>(d.d>0?.28:.4)){d.sw=true;holdSword(m,d.d>0);if(d.d<0)sfx('clink')}if(d.t>=.55){U_.dr=null;U_.drawn=d.d>0;if(d.d>0&&S.pend){const f=S.pend;S.pend=null;f()}}}else if(U_.drawn&&!U_.hold&&performance.now()-S.lastC>4500&&!enemies.some(e=>!e.dead&&e.alert&&Math.hypot(e.x-P.x,e.z-P.z)<18))beginSheath(m)}
  const mv_=S.mv,dr_=m.userData.dr,mode=S.roll>0?'roll':dr_?(dr_.d>0?'draw':'sheath'):S.ult>0?'ult':mv_?mv_.p:S.sk>0?'skill':S.at>0?'atk':S.hurtT>0?'hurt':'run';
  pose(m,T,k,mode,mode==='roll'?1-S.roll/.3:dr_?dr_.t/.55:mv_&&S.ult<=0?mv_.t/mv_.dur:mode==='atk'?1-S.at/S.aT:mode==='skill'?1-S.sk/.5:mode==='hurt'?1-S.hurtT/.35:0,S.c);
