@@ -400,7 +400,7 @@ function okMove(ox,oz,nx,nz){const g1=gh(nx,nz),g0=gh(ox,oz),d=Math.hypot(nx-ox,
  rg.fillStyle='#806044';rg.fillRect(0,0,256,256);let roadSeed=419;const roadRand=()=>{roadSeed=(roadSeed*1664525+1013904223)>>>0;return roadSeed/4294967296};
  for(let i=0;i<6200;i++){const x=roadRand()*256,y=roadRand()*256,r=.35+roadRand()*1.9;rg.fillStyle=roadRand()>.52?'rgba(48,30,19,.24)':'rgba(190,151,105,.24)';rg.beginPath();rg.ellipse(x,y,r*1.5,r,roadRand()*3.14,0,Math.PI*2);rg.fill()}
  for(let i=0;i<34;i++){rg.strokeStyle='rgba(55,35,22,.11)';rg.lineWidth=1+roadRand()*2;rg.beginPath();rg.moveTo(roadRand()*256,0);rg.lineTo(roadRand()*256,256);rg.stroke()}for(const x of [91,165]){rg.strokeStyle='rgba(54,34,22,.23)';rg.lineWidth=7;rg.beginPath();rg.moveTo(x,0);rg.lineTo(x+3,256);rg.stroke();rg.strokeStyle='rgba(196,157,112,.13)';rg.lineWidth=2;rg.beginPath();rg.moveTo(x-4,0);rg.lineTo(x-1,256);rg.stroke()}
- const gravelTex=new THREE.CanvasTexture(roadCanvas);gravelTex.wrapS=gravelTex.wrapT=THREE.RepeatWrapping;gravelTex.repeat.set(1,18);gravelTex.colorSpace=THREE.SRGBColorSpace;
+ const gravelTex=new THREE.CanvasTexture(roadCanvas);gravelTex.wrapS=gravelTex.wrapT=THREE.RepeatWrapping;gravelTex.repeat.set(1,1);gravelTex.colorSpace=THREE.SRGBColorSpace;
  const gravelMat=new THREE.MeshStandardMaterial({map:gravelTex,color:'#a9825d',roughness:1,metalness:0});
  const vergeMat=new THREE.MeshStandardMaterial({color:'#514b40',roughness:1});
  function gravelRoad(path,width=8.5){
@@ -412,7 +412,7 @@ function okMove(ox,oz,nx,nz){const g1=gh(nx,nz),g0=gh(ox,oz),d=Math.hypot(nx-ox,
      if(i)distance+=Math.hypot(p.x-pts[i-1].x,p.z-pts[i-1].z);
      const rough=.88+.12*Math.sin(i*2.31)+.045*Math.sin(i*5.17),half=width*.5*rough;
      positions.push(p.x+nx*half,p.y,p.z+nz*half,p.x-nx*half,p.y,p.z-nz*half);
-     uv.push(0,distance/13,1,distance/13);
+     uv.push(0,distance/65,1,distance/65);
      const outer=half+1.5+.45*Math.sin(i*3.7);
      edgePos.push(p.x+nx*outer,p.y-.045,p.z+nz*outer,p.x-nx*outer,p.y-.045,p.z-nz*outer);
      if(i<pts.length-1){const k=i*2;indices.push(k,k+1,k+2,k+1,k+3,k+2);edgeIx.push(k,k+1,k+2,k+1,k+3,k+2)}
@@ -450,8 +450,9 @@ BR.forEach(b=>{const g=new THREE.Group();g.position.set(b.x,0,b.z);g.rotation.y=
 
 const beam=mesh(new THREE.CylinderGeometry(.8,.8,40,12,1,true),new THREE.MeshBasicMaterial({color:'#ffd36b',transparent:true,opacity:.35,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}),0,20,0);beam.visible=false;
 const SOL=[],HS=[];
-function house(x,z,c){const a=mesh(new THREE.BoxGeometry(5,3.5,5),'#f7ecd8',x,1.75,z),b=mesh(new THREE.ConeGeometry(4.2,2.5,4),c,x,4.7,z);b.rotation.y=Math.PI/4;const s={x,z,halfW:2.5,halfD:2.5,roofHalfW:2.97,roofHalfD:2.97,baseY:0,roofBaseY:3.45,roofPeakY:5.95,roofRadius:5.94,roofShape:'pyramid',kind:'building'};SOL.push(s);HS.push(a,b,s)}
-house(-11,-14,'#a03030');house(11,-14,'#3a4a8a');house(-14,-3,'#8a5a30');house(0,-19,'#6a3a8a');
+function house(x,z,c,rotation=0){const y=gh(x,z),g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rotation;scene.add(g);const a=mesh(new THREE.BoxGeometry(5,3.5,5),'#f7ecd8',0,1.75,0,g),b=mesh(new THREE.ConeGeometry(4.2,2.5,4),c,0,4.7,0,g);b.rotation.y=Math.PI/4;const s={x,z,halfW:2.5,halfD:2.5,roofHalfW:2.97,roofHalfD:2.97,baseY:y,rotation,roofBaseY:3.45,roofPeakY:5.95,roofRadius:5.94,roofShape:'pyramid',kind:'building'};SOL.push(s);HS.push(a,b,s)}
+// The starter homes now sit in two neat rows beside the main dirt street, with entrances facing the road.
+house(14,14,'#a03030',Math.PI);house(38,14,'#3a4a8a',Math.PI);house(14,-14,'#8a5a30',0);house(38,-14,'#6a3a8a',0);
 
 // Regional settlements: small, readable clusters connected to the main roads.
 function regionalHouse(x,z,roof,scale=1,rotation=0){
@@ -2066,7 +2067,7 @@ function loop(now){
   let ix=(K.d?1:0)-(K.a?1:0)+jx,iy=(K.w?1:0)-(K.s?1:0)+jy;if(K.q)yaw+=dt*1.8;if(K.e)yaw-=dt*1.8;
   const l=Math.hypot(ix,iy);if(l>1){ix/=l;iy/=l}
   const fx_=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);
-  let sp=h.spd*(1+.04*S.stats.spd)*(RACE_DATA[S.race]?.speed||1)*(S.at>0&&!h.ranged?.55:1);const sprinting=!!K.shift&&performance.now()-(window.MOONBLADE_SHIFT_DOWN||0)>.18*1000;if(sprinting)sp*=1.48;if(S.dash>0){S.dash-=dt;sp=24}
+  let sp=h.spd*(1+.04*S.stats.spd)*(RACE_DATA[S.race]?.speed||1)*(S.at>0&&!h.ranged?.55:1);const sprinting=!!K.shift&&performance.now()-(window.MOONBLADE_SHIFT_DOWN||0)>.18*1000&&Math.hypot(ix,iy)>.1;if(sprinting)sp*=1.48;if(S.dash>0){S.dash-=dt;sp=24}
   const airborne=P.y>.05,airTarget=airborne?sp*.62:sp;
   let tx=(rx*ix+fx_*iy)*airTarget,tz=(rz*ix+fz_*iy)*airTarget;
   if(S.roll>0){S.roll-=dt;tx=S.rv[0]*17;tz=S.rv[1]*17}
@@ -2186,7 +2187,7 @@ function loop(now){
  // the player rig is a direct scene child, so its X/Z must use that same scale.
  const renderWorldScale=window.MOONBLADE_WORLD_SCALE||1;
  m.position.set(P.x*renderWorldScale,GY+P.y,P.z*renderWorldScale);m.rotation.y=P.face+(m.userData.spin||0);
- m.userData.air=P.y>.05;m.userData.vy=P.vy;m.userData.sprinting=!!K.shift&&performance.now()-(window.MOONBLADE_SHIFT_DOWN||0)>.18*1000;
+ m.userData.air=P.y>.05;m.userData.vy=P.vy;m.userData.sprinting=!!K.shift&&performance.now()-(window.MOONBLADE_SHIFT_DOWN||0)>.18*1000&&Math.hypot(ix,iy)>.1;
  {const U_=m.userData,d=U_.dr;if(d){d.t+=dt;if(!d.sw&&d.t>(d.d>0?.28:.4)){d.sw=true;holdSword(m,d.d>0);if(d.d<0)sfx('clink')}if(d.t>=.55){U_.dr=null;U_.drawn=d.d>0;if(d.d>0&&S.pend){const f=S.pend;S.pend=null;f()}}}else if(U_.drawn&&!U_.hold&&performance.now()-S.lastC>4500&&!enemies.some(e=>!e.dead&&e.alert&&Math.hypot(e.x-P.x,e.z-P.z)<18))beginSheath(m)}
  const mv_=S.mv,dr_=m.userData.dr,mode=S.roll>0?'roll':dr_?(dr_.d>0?'draw':'sheath'):S.ult>0?'ult':mv_?mv_.p:S.sk>0?'skill':S.at>0?'atk':S.hurtT>0?'hurt':'run';
  pose(m,T,k,mode,mode==='roll'?1-S.roll/.3:dr_?dr_.t/.55:mv_&&S.ult<=0?mv_.t/mv_.dur:mode==='atk'?1-S.at/S.aT:mode==='skill'?1-S.sk/.5:mode==='hurt'?1-S.hurtT/.35:0,S.c);
